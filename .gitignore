@@ -1,41 +1,30 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+# Gradle / Android
+.gradle/
+.kotlin/
+build/
+/local.properties
+/captures
+.externalNativeBuild
+.cxx
 
-# dependencies
-node_modules/
-
-# Expo
-.expo/
-dist/
-web-build/
-expo-env.d.ts
-
-# Native
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-
-# Metro
-.metro-health-check*
-
-/android
-/ios
-
-# debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-
-# macOS
+# IDE
+*.iml
+.idea/*
+!.idea/codeStyles/
+.vscode/
 .DS_Store
+
+# Signing — never commit keystores or passwords
+*.jks
+*.keystore
+*.p12
+*.p8
 *.pem
+*.key
+keystore.properties
 
-# local env files
-.env*.local
-
-# typescript
-*.tsbuildinfo
-
-app-example
+# Legacy React Native (kept for reference only)
+legacy-rn/node_modules/
+legacy-rn/android/
+legacy-rn/.expo/
+legacy-rn/expo-env.d.ts
