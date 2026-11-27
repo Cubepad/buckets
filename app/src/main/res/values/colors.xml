@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_background">#020625</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- Fallback scheme surface (seed #005FAF), avoids a flash before Compose draws. -->
+    <color name="window_background">#FDFCFF</color>
+</resources>
