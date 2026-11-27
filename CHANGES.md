@@ -45,8 +45,24 @@ There is still no category picker on the scoreboard; games go to "Pickup Games",
   The only permission left is `VIBRATE`. No permissions were added.
 - Unused template assets and code (SpaceMono font, web favicon, iOS config, Themed*/Collapsible/ExternalLink components).
 
-## Look and feel
+## Redesign (Material 3 Expressive)
 
-Material 3 Expressive with Material You dynamic color, the RN brand palette (seed `#005FAF`) as the fallback, and Space Grotesk.
-Additions include large shape-morphing score buttons, spring motion, animated score digits, a wavy lead bar, an expressive button group,
-segmented settings lists, connected toggle buttons for the theme, expressive loading indicators, and predictive back.
+The UI was redesigned to follow Material 3 Expressive consistently. Features and flows are the same as the RN app.
+
+- **Theme:** Material You dynamic color, with the RN brand palette (seed `#005FAF`) as the fallback. Space Grotesk is kept as the brand typeface,
+  now across the full M3 type scale including emphasized roles. Spring-based expressive motion is used everywhere.
+- **Team colors:** Team A always uses the primary color family and Team B the tertiary family, on the scoreboard, lead bar, history results and game log.
+- **Scoreboard:** each team is a colored panel with its name, an animated score and its own shape-morphing +1/+2/+3 buttons
+  (RN: one card with a shared score row and two button columns). The game clock is its own card with a large play/pause toggle,
+  and Undo / Save / New Game are an expressive button group. The lead bar is a wavy indicator with a caption (e.g. Lakers leads by 3).
+  Settings moved from the overflow menu to an app bar icon; About stays in the overflow menu.
+  In landscape and on tablets the scoreboard is three columns: Team A | clock and controls | Team B.
+- **Navigation:** short bottom bar on phones. From 600dp wide (tablets, foldables, phone landscape) there is a wide navigation rail
+  with a menu button that expands it to show labels. It starts expanded from 1200dp, and your choice is remembered. On large screens
+  the rail stays visible on Settings and About.
+- **History:** collapsing app bar with a game count. Clear All History moved from a full-width button to an app bar action.
+  Cards show one result row per team with the winner emphasized, a category chip, and a delete icon. On wide screens the list is a multi-column grid.
+- **Categories:** segmented list with edit/delete icon buttons. Add category is an extended FAB that shrinks while scrolling.
+- **Settings, About:** collapsing app bars, segmented list rows with tonal icon badges. Switches are full-row toggles. Data & Reset actions are list rows
+  (RN: cards with buttons). The theme picker is a connected button group with icons.
+- **Everywhere:** tooltips on icon buttons, icons on confirmation dialogs, and expressive empty states and loading indicators.

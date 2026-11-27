@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -40,6 +39,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.cubepad.buckets.R
 import com.cubepad.buckets.ui.about.AboutRoute
@@ -71,13 +71,14 @@ private val ExpandedRailBreakpoint = 1200.dp
  */
 @Composable
 fun BucketsApp(navController: NavHostController = rememberNavController()) {
-    val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
-    val currentDestination = backStack.lastOrNull()?.destination
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
+    val tabAtDestination = TopLevelDestination.entries.firstOrNull { currentDestination.isOn(it.screen) }
     // The tab that owns the current screen, e.g. Scoreboard while Settings is open on top of it.
-    val currentTab = backStack.asReversed().firstNotNullOfOrNull { entry ->
-        TopLevelDestination.entries.firstOrNull { entry.destination.isOn(it.screen) }
-    } ?: TopLevelDestination.Scoreboard
-    val onTabRoot = TopLevelDestination.entries.any { currentDestination.isOn(it.screen) }
+    var lastTab by rememberSaveable { mutableStateOf(TopLevelDestination.Scoreboard) }
+    LaunchedEffect(tabAtDestination) { if (tabAtDestination != null) lastTab = tabAtDestination }
+    val currentTab = tabAtDestination ?: lastTab
+    val onTabRoot = tabAtDestination != null
 
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val useRail = windowWidth >= RailBreakpoint

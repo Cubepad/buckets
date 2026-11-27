@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Buckets</string>
 
     <!-- Common -->
@@ -27,7 +27,6 @@
     <string name="menu_more">More options</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_about">About</string>
-    <string name="edit_hint">Edit</string>
     <string name="rename_team_action">Rename</string>
     <string name="rename_team_title">Rename %1$s</string>
     <string name="rename_team_label">%1$s name</string>
@@ -77,7 +76,6 @@
     <string name="duration_label">Duration: %1$s</string>
     <string name="history_card_description">%1$s. %2$s %3$d, %4$s %5$d. Duration %6$s. %7$s</string>
     <string name="change_category">Change category, current: %1$s</string>
-    <string name="winner">Winner</string>
     <string name="game_log_title">Game log</string>
     <string name="game_log_subtitle">%1$s vs %2$s</string>
     <string name="no_score_events">No score events for this game.</string>
@@ -160,6 +158,7 @@
     <string name="about_github_value" translatable="false">github.com/Cubepad/buckets</string>
     <string name="about_email">Email</string>
     <string name="about_email_value" translatable="false">davideniola108@gmail.com</string>
-    <string name="about_copyright">© %1$d David Olaniyan</string>
+    <!-- %1$d is the current year, not a count. -->
+    <string name="about_copyright" tools:ignore="PluralsCandidate">© %1$d David Olaniyan</string>
     <string name="opens_externally">Opens externally</string>
 </resources>
