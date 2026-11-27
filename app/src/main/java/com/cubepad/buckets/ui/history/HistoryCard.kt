@@ -4,8 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,24 +15,25 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,10 +57,16 @@ import com.cubepad.buckets.game.GameCategory
 import com.cubepad.buckets.game.SavedGame
 import com.cubepad.buckets.game.ScoreEvent
 import com.cubepad.buckets.game.Team
+import com.cubepad.buckets.ui.components.EmptyState
+import com.cubepad.buckets.ui.components.TooltipIconButton
+import com.cubepad.buckets.ui.theme.palette
 import kotlinx.coroutines.launch
 
-/** One saved game (RN `HistoryCard`). Tap opens the game log sheet. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * One saved game. Header (date + duration, delete), one result row per team with the winner emphasized in
+ * its team color, and the category chip. Tap the card for the game log.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HistoryCard(
     game: SavedGame,
@@ -71,122 +76,100 @@ fun HistoryCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val cardDescription = stringResource(
+    val description = stringResource(
         R.string.history_card_description,
         game.dateLabel,
         game.teamAName,
         game.scoreA,
         game.teamBName,
         game.scoreB,
+        game.duration,
+        game.categoryName,
     )
     Card(
         onClick = onOpenLog,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = description },
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.semantics(mergeDescendants = true) { contentDescription = cardDescription }) {
-                Text(
-                    text = game.dateLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TeamBadge(game.teamAName, isWinner = game.winner == Team.A, Modifier.weight(1f))
-                    Text(
-                        text = stringResource(R.string.history_score, game.scoreA, game.scoreB),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1.2f),
-                    )
-                    TeamBadge(game.teamBName, isWinner = game.winner == Team.B, Modifier.weight(1f))
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(
-                        Icons.Outlined.Timer,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = stringResource(R.string.duration_label, game.duration),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CategoryMenuButton(game.categoryName, categories, onChangeCategory)
-                    TextButton(
-                        onClick = onDelete,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) {
-                        Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                        Text(stringResource(R.string.delete), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(top = 8.dp)) {
+                    Text(game.dateLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(
+                            Icons.Outlined.Timer,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(R.string.duration_label, game.duration),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
+                TooltipIconButton(Icons.Outlined.Delete, stringResource(R.string.delete_game), onDelete)
             }
+            Column(Modifier.padding(end = 12.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TeamResultRow(Team.A, game.teamAName, game.scoreA, isWinner = game.winner == Team.A)
+                TeamResultRow(Team.B, game.teamBName, game.scoreB, isWinner = game.winner == Team.B)
+            }
+            CategoryChip(game.categoryName, categories, onChangeCategory, Modifier.padding(top = 8.dp))
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TeamBadge(name: String, isWinner: Boolean, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val circle = if (isWinner) colors.primaryContainer else colors.surfaceVariant
-    val content = if (isWinner) colors.primary else colors.onSurface
-    val winner = stringResource(R.string.winner)
-    Column(
-        modifier = modifier.semantics { if (isWinner) contentDescription = "$name, $winner" },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+private fun TeamResultRow(team: Team, name: String, score: Int, isWinner: Boolean) {
+    val palette = team.palette
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
-            Modifier.size(54.dp).background(circle, CircleShape),
+            Modifier
+                .size(40.dp)
+                .background(if (isWinner) palette.container else MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Shield, contentDescription = null, tint = content, modifier = Modifier.size(32.dp))
+            Icon(
+                Icons.Filled.Shield,
+                contentDescription = null,
+                tint = if (isWinner) palette.onContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
         }
         Text(
             text = name,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = content,
+            style = if (isWinner) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = score.toString(),
+            style = MaterialTheme.typography.headlineMediumEmphasized,
+            color = if (isWinner) palette.accent else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
 @Composable
-private fun CategoryMenuButton(
+private fun CategoryChip(
     categoryName: String,
     categories: List<GameCategory>,
     onChangeCategory: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val description = stringResource(R.string.change_category, categoryName)
-    Box {
-        TextButton(
+    Box(modifier) {
+        AssistChip(
             onClick = { expanded = true },
+            label = { Text(categoryName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = { Icon(Icons.Outlined.Sell, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
             modifier = Modifier.semantics { contentDescription = description },
-        ) {
-            Icon(Icons.Outlined.Sell, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Text(
-                text = categoryName,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
-            )
-        }
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             categories.forEach { category ->
                 DropdownMenuItem(
@@ -201,24 +184,17 @@ private fun CategoryMenuButton(
     }
 }
 
-/** Bottom sheet with the score log, newest first, Team A on the start side and Team B on the end side. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Bottom sheet with the score log, newest first: Team A on the start side, Team B on the end side. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GameLogSheet(game: SavedGame, onDismiss: () -> Unit) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(Modifier.padding(horizontal = 20.dp)) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(Modifier.padding(horizontal = 24.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.game_log_title),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
-                    )
+                    Text(stringResource(R.string.game_log_title), style = MaterialTheme.typography.headlineSmallEmphasized)
                     Text(
                         text = stringResource(R.string.game_log_subtitle, game.teamAName, game.teamBName),
                         style = MaterialTheme.typography.bodyMedium,
@@ -230,40 +206,16 @@ fun GameLogSheet(game: SavedGame, onDismiss: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp)) {
-                listOf(game.teamAName, game.teamBName).forEachIndexed { index, name ->
-                    if (index == 1) Box(Modifier.width(64.dp))
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleSmall,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                TeamHeader(game.teamAName, Team.A, Modifier.weight(1f))
+                Box(Modifier.width(72.dp))
+                TeamHeader(game.teamBName, Team.B, Modifier.weight(1f))
             }
             if (game.scoreLog.isEmpty()) {
-                Column(
-                    Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        Icons.Filled.Timeline,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(32.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.no_score_events),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                EmptyState(Icons.Outlined.Timeline, stringResource(R.string.no_score_events))
             } else {
                 val events = remember(game.scoreLog) { game.scoreLog.asReversed() }
-                LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
-                    // Event ids are not unique across saves (B6), so key by position.
+                LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                    // Event ids are not unique across repeated saves (B6), so key by position.
                     itemsIndexed(events) { _, event ->
                         LogRow(event, if (event.team == Team.A) game.teamAName else game.teamBName)
                     }
@@ -274,44 +226,54 @@ fun GameLogSheet(game: SavedGame, onDismiss: () -> Unit) {
 }
 
 @Composable
+private fun TeamHeader(name: String, team: Team, modifier: Modifier) {
+    Text(
+        text = name,
+        style = MaterialTheme.typography.titleSmall,
+        color = team.palette.accent,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+@Composable
 private fun LogRow(event: ScoreEvent, teamName: String) {
     val time = DurationFormat.formatOrZero(event.elapsedSeconds)
     val description = stringResource(R.string.log_entry_description, teamName, event.points, time)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(vertical = 4.dp)
             .clearAndSetSemantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            if (event.team == Team.A) {
-                PointsChip(event.points, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-            }
+            if (event.team == Team.A) PointsChip(event.points, Team.A.palette.container, Team.A.palette.onContainer)
         }
         Text(
             text = time,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(64.dp),
+            modifier = Modifier.width(72.dp),
         )
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            if (event.team == Team.B) {
-                PointsChip(event.points, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
-            }
+            if (event.team == Team.B) PointsChip(event.points, Team.B.palette.container, Team.B.palette.onContainer)
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PointsChip(points: Int, container: Color, content: Color) {
     Surface(shape = MaterialTheme.shapes.large, color = container, contentColor = content) {
         Text(
             text = "+$points",
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelLargeEmphasized,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(56.dp).padding(vertical = 8.dp),
+            modifier = Modifier.width(64.dp).padding(vertical = 8.dp),
         )
     }
 }

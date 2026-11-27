@@ -4,12 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -17,14 +18,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -42,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -54,6 +57,7 @@ import com.cubepad.buckets.ui.components.BucketsTopAppBar
 import com.cubepad.buckets.ui.components.ConfirmDialog
 import com.cubepad.buckets.ui.components.KeepScreenOn
 import com.cubepad.buckets.ui.components.LimitedTextField
+import com.cubepad.buckets.ui.components.TooltipIconButton
 import com.cubepad.buckets.ui.theme.BucketsTheme
 
 @Composable
@@ -90,6 +94,12 @@ fun ScoreboardRoute(
     )
 }
 
+/**
+ * Three layouts from the same pieces:
+ * - Compact / portrait: both team panels side by side, then the lead bar, game log and game clock.
+ * - Landscape and large windows: Team A | game clock, lead bar, game log | Team B.
+ * - Tall tablets: the portrait layout, width-limited and centred.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ScoreboardScreen(
@@ -112,7 +122,10 @@ fun ScoreboardScreen(
         topBar = {
             BucketsTopAppBar(
                 title = stringResource(R.string.scoreboard_title),
-                actions = { OverflowMenu(onOpenSettings, onOpenAbout) },
+                actions = {
+                    TooltipIconButton(Icons.Outlined.Settings, stringResource(R.string.menu_settings), onOpenSettings)
+                    OverflowMenu(onOpenAbout)
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -124,47 +137,60 @@ fun ScoreboardScreen(
             }
             return@Scaffold
         }
+
+        val panel: @Composable (Team, Modifier, Boolean) -> Unit = { team, modifier, compactButtons ->
+            TeamPanel(
+                team = team,
+                name = state.teamName(team),
+                score = if (team == Team.A) state.scoreA else state.scoreB,
+                showEditHint = state.showEditHints,
+                onRename = { renaming = team },
+                onScore = { points -> onScore(team, points) },
+                buttonHeight = if (compactButtons) ButtonDefaults.MinHeight else ButtonDefaults.MediumContainerHeight,
+                modifier = modifier,
+            )
+        }
+        val details: @Composable () -> Unit = {
+            if (state.showScoreProgress) {
+                LeadIndicator(
+                    scoreA = state.scoreA,
+                    scoreB = state.scoreB,
+                    leaderName = state.leader?.let(state::teamName),
+                    leader = state.leader,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            if (state.showLastScorerSummary) LastScorerCard(state.lastScorer)
+            GameClockCard(
+                timerLabel = state.timerLabel,
+                timerRunning = state.timerRunning,
+                canUndo = state.canUndo,
+                onToggleTimer = onToggleTimer,
+                onUndo = onUndo,
+                onSave = onSave,
+                onNewGame = requestNewGame,
+            )
+        }
+
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .consumeWindowInsets(padding),
         ) {
-            val wide = maxWidth > maxHeight && maxWidth >= 600.dp
-            val controls: @Composable (Modifier) -> Unit = { modifier ->
-                Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (state.showLastScorerSummary) LastScorerSummary(state.lastScorer)
-                    GameControls(
-                        timerLabel = state.timerLabel,
-                        timerRunning = state.timerRunning,
-                        canUndo = state.canUndo,
-                        onToggleTimer = onToggleTimer,
-                        onUndo = onUndo,
-                        onSave = onSave,
-                        onNewGame = requestNewGame,
-                    )
-                }
-            }
-            if (wide) {
-                // Landscape / large screens: score on the start side, buttons and controls on the end side.
+            val sideBySide = maxWidth >= 600.dp && maxWidth > maxHeight
+            if (sideBySide) {
+                val compactButtons = maxHeight < 480.dp
                 Row(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    ScoreCardContainer(
-                        state.scoreA,
-                        state.scoreB,
-                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                    ) {
-                        ScoreHeader(state, onRenameRequest = { renaming = it })
-                    }
+                    panel(Team.A, Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), compactButtons)
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        ScoreButtonGrid(state.teamAName, state.teamBName, onScore)
-                        controls(Modifier)
-                    }
+                        Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                    ) { details() }
+                    panel(Team.B, Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), compactButtons)
                 }
             } else {
                 Column(
@@ -172,14 +198,17 @@ fun ScoreboardScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(
-                        Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(PaddingValues(12.dp, 4.dp, 12.dp, 16.dp)),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        ScoreCardContainer(state.scoreA, state.scoreB) {
-                            ScoreHeader(state, onRenameRequest = { renaming = it })
-                            ScoreButtonGrid(state.teamAName, state.teamBName, onScore, Modifier.padding(top = 8.dp))
+                        Row(
+                            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            panel(Team.A, Modifier.weight(1f).fillMaxHeight(), false)
+                            panel(Team.B, Modifier.weight(1f).fillMaxHeight(), false)
                         }
-                        controls(Modifier)
+                        details()
                     }
                 }
             }
@@ -202,6 +231,7 @@ fun ScoreboardScreen(
             title = stringResource(R.string.new_game_confirm_title),
             text = stringResource(R.string.new_game_confirm_text),
             confirmLabel = stringResource(R.string.yes),
+            icon = Icons.Outlined.RestartAlt,
             onConfirm = {
                 confirmNewGame = false
                 onNewGame()
@@ -212,21 +242,11 @@ fun ScoreboardScreen(
 }
 
 @Composable
-private fun OverflowMenu(onOpenSettings: () -> Unit, onOpenAbout: () -> Unit) {
+private fun OverflowMenu(onOpenAbout: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = !expanded }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.menu_more))
-        }
+        TooltipIconButton(Icons.Filled.MoreVert, stringResource(R.string.menu_more), onClick = { expanded = !expanded })
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.menu_settings)) },
-                leadingIcon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onOpenSettings()
-                },
-            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_about)) },
                 leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
@@ -304,9 +324,13 @@ private fun ScoreboardPreview() = ScoreboardPreviewContent(previewState)
 @Composable
 private fun ScoreboardNewGamePreview() = ScoreboardPreviewContent(ScoreboardUiState(isLoading = false))
 
-@Preview(name = "Landscape", widthDp = 840, heightDp = 400)
+@Preview(name = "Phone landscape", widthDp = 840, heightDp = 400)
 @Composable
 private fun ScoreboardLandscapePreview() = ScoreboardPreviewContent(previewState)
+
+@Preview(name = "Tablet", device = Devices.TABLET)
+@Composable
+private fun ScoreboardTabletPreview() = ScoreboardPreviewContent(previewState)
 
 @Preview(name = "Font 200%", fontScale = 2f)
 @Composable

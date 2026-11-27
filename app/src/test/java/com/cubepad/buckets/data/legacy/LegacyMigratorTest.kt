@@ -70,7 +70,7 @@ class LegacyMigratorTest {
     }
 
     @Test
-    fun `migrates settings, categories and games from AsyncStorage`() = runBlocking {
+    fun `migrates settings, categories and games from AsyncStorage`() = runBlocking<Unit> {
         writeLegacy(
             mapOf(
                 LegacyKeys.SETTINGS to LegacyFixtures.SETTINGS,
@@ -103,7 +103,7 @@ class LegacyMigratorTest {
     }
 
     @Test
-    fun `runs only once`() = runBlocking {
+    fun `runs only once`() = runBlocking<Unit> {
         writeLegacy(mapOf(LegacyKeys.HISTORY to LegacyFixtures.HISTORY))
         assertThat(migrator.migrateIfNeeded()).isInstanceOf(LegacyMigrationResult.Migrated::class.java)
         GameRepository(db.dao()).clearAll()
@@ -113,7 +113,7 @@ class LegacyMigratorTest {
     }
 
     @Test
-    fun `missing legacy database is fine and marks migration done`() = runBlocking {
+    fun `missing legacy database is fine and marks migration done`() = runBlocking<Unit> {
         assertThat(migrator.migrateIfNeeded()).isEqualTo(LegacyMigrationResult.NoLegacyData)
         assertThat(settings.isLegacyMigrationDone()).isTrue()
         // Defaults stay in place.
@@ -121,14 +121,14 @@ class LegacyMigratorTest {
     }
 
     @Test
-    fun `database without the AsyncStorage table does not crash`() = runBlocking {
+    fun `database without the AsyncStorage table does not crash`() = runBlocking<Unit> {
         writeLegacy(emptyMap(), createTable = false)
         assertThat(migrator.migrateIfNeeded()).isEqualTo(LegacyMigrationResult.Failed)
         assertThat(settings.isLegacyMigrationDone()).isTrue()
     }
 
     @Test
-    fun `corrupt file does not crash`() = runBlocking {
+    fun `corrupt file does not crash`() = runBlocking<Unit> {
         val file = context.getDatabasePath(LegacyAsyncStorageReader.DATABASE_NAME)
         file.parentFile?.mkdirs()
         file.writeText("this is not a sqlite database")
@@ -137,7 +137,7 @@ class LegacyMigratorTest {
     }
 
     @Test
-    fun `malformed values are skipped but valid ones still migrate`() = runBlocking {
+    fun `malformed values are skipped but valid ones still migrate`() = runBlocking<Unit> {
         writeLegacy(
             mapOf(
                 LegacyKeys.SETTINGS to "{broken",

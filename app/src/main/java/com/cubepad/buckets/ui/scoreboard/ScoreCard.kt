@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -14,17 +13,18 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,13 +43,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cubepad.buckets.R
@@ -57,111 +58,73 @@ import com.cubepad.buckets.game.GameRules
 import com.cubepad.buckets.game.Team
 import com.cubepad.buckets.ui.feedback.FeedbackKind
 import com.cubepad.buckets.ui.feedback.LocalFeedback
+import com.cubepad.buckets.ui.theme.palette
 import kotlinx.coroutines.delay
+import kotlin.math.abs
 
-/** Card container whose border flashes primary whenever the score changes (RN `changeBorderColor`). */
+/**
+ * One team's side of the scoreboard: name (tap to rename), animated score and its +1/+2/+3 buttons, all in the
+ * team's color family so it's obvious at a glance which side a tap scores for. The outline flashes when this
+ * team scores (RN `changeBorderColor`).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ScoreCardContainer(
-    scoreA: Int,
-    scoreB: Int,
+fun TeamPanel(
+    team: Team,
+    name: String,
+    score: Int,
+    showEditHint: Boolean,
+    onRename: () -> Unit,
+    onScore: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    buttonHeight: Dp = ButtonDefaults.MediumContainerHeight,
 ) {
-    var lastScores by remember { mutableStateOf(scoreA to scoreB) }
+    val palette = team.palette
+    var lastScore by remember { mutableStateOf(score) }
     var flashing by remember { mutableStateOf(false) }
-    LaunchedEffect(scoreA, scoreB) {
-        if (lastScores != (scoreA to scoreB)) {
-            lastScores = scoreA to scoreB
+    LaunchedEffect(score) {
+        if (score != lastScore) {
+            lastScore = score
             flashing = true
             delay(600)
             flashing = false
         }
     }
-    val container = MaterialTheme.colorScheme.surfaceContainerLow
-    val borderColor by animateColorAsState(
-        targetValue = if (flashing) MaterialTheme.colorScheme.primary else container,
-        animationSpec = tween(if (flashing) 300 else 250),
-        label = "scoreBorder",
+    val outline by animateColorAsState(
+        targetValue = if (flashing) palette.accent else palette.container,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "panelOutline",
     )
-    Card(
+
+    Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = container),
-        border = BorderStroke(2.dp, borderColor),
+        color = palette.container,
+        contentColor = palette.onContainer,
+        border = BorderStroke(3.dp, outline),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
-        )
-    }
-}
-
-/** Team names (tap to rename), the animated score and the lead bar. */
-@Composable
-fun ScoreHeader(
-    state: ScoreboardUiState,
-    onRenameRequest: (Team) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scoreDescription = stringResource(
-        R.string.score_description,
-        state.teamAName,
-        state.scoreA,
-        state.teamBName,
-        state.scoreB,
-    )
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Team.entries.forEach { team ->
-                TeamNameHeader(
-                    name = state.teamName(team),
-                    showEditHint = state.showEditHints,
-                    onClick = { onRenameRequest(team) },
-                    modifier = Modifier.weight(1f),
-                )
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            TeamNameButton(name, showEditHint, onRename)
+            AnimatedScore(team = team, name = name, score = score)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GameRules.POINT_VALUES.forEach { points ->
+                    ScoreButton(team, name, points, buttonHeight) { onScore(points) }
+                }
             }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) {
-                    contentDescription = scoreDescription
-                    liveRegion = LiveRegionMode.Polite
-                },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AnimatedScore(state.scoreA, Modifier.weight(1f))
-            Text(
-                text = "-",
-                style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
-            AnimatedScore(state.scoreB, Modifier.weight(1f))
-        }
-        if (state.showScoreProgress) {
-            LeadProgressBar(
-                scoreA = state.scoreA,
-                scoreB = state.scoreB,
-                leaderName = state.leader?.let(state::teamName),
-                leader = state.leader,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
-        }
     }
 }
 
 @Composable
-private fun TeamNameHeader(
-    name: String,
-    showEditHint: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun TeamNameButton(name: String, showEditHint: Boolean, onClick: () -> Unit) {
     val feedback = LocalFeedback.current
-    Column(
-        modifier = modifier
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .clickable(
                 role = Role.Button,
@@ -172,43 +135,37 @@ private fun TeamNameHeader(
                 },
             )
             .heightIn(min = 48.dp)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = name,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f, fill = false),
         )
         if (showEditHint) {
-            // Visual hint only: the whole header is the button, so the chip is not a separate a11y target.
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                Text(
-                    text = stringResource(R.string.edit_hint),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                )
-            }
+            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
         }
     }
 }
 
-/** Score digit that slides up when it increases and down when it decreases (undo), like the RN pop animation. */
+/** Score digits slide up when the score increases and down when it decreases (undo). */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AnimatedScore(score: Int, modifier: Modifier = Modifier) {
+private fun AnimatedScore(team: Team, name: String, score: Int) {
     val motion = MaterialTheme.motionScheme
+    val description = pluralStringResource(R.plurals.team_score_description, score, name, score)
     AnimatedContent(
         targetState = score,
-        modifier = modifier,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {
+                contentDescription = description
+                liveRegion = LiveRegionMode.Polite
+            },
         transitionSpec = {
             val increasing = targetState > initialState
             (slideInVertically(motion.defaultSpatialSpec()) { h -> if (increasing) h / 2 else -h / 2 } +
@@ -219,25 +176,55 @@ private fun AnimatedScore(score: Int, modifier: Modifier = Modifier) {
                 )
                 .using(SizeTransform(clip = false))
         },
-        label = "score",
+        label = "score-${team.name}",
     ) { value ->
         Text(
             text = value.toString(),
-            style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold, fontSize = 85.sp, lineHeight = 92.sp),
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.displayLargeEmphasized,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            // Shrinks to fit instead of clipping, so the scoreboard survives 200% font scale and 3-digit scores.
-            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 85.sp),
+            // Shrinks to fit instead of clipping: survives 200% font scale and three-digit scores.
+            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 88.sp),
             modifier = Modifier.fillMaxWidth(),
         )
     }
 }
 
-/** |A-B| / (A+B), filling from Team A's side when A leads and from Team B's side when B leads. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LeadProgressBar(
+private fun ScoreButton(team: Team, teamName: String, points: Int, height: Dp, onClick: () -> Unit) {
+    val feedback = LocalFeedback.current
+    val palette = team.palette
+    val description = pluralStringResource(R.plurals.score_button_description, points, points, teamName)
+    Button(
+        onClick = {
+            feedback.perform(if (points >= 3) FeedbackKind.Heavy else FeedbackKind.Medium)
+            onClick()
+        },
+        // Round at rest, morphs squarer while pressed.
+        shapes = ButtonDefaults.shapesFor(height),
+        colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent),
+        contentPadding = ButtonDefaults.contentPaddingFor(height),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = height)
+            .semantics { contentDescription = description },
+    ) {
+        Text(
+            text = pluralStringResource(R.plurals.score_button_label, points, points),
+            style = ButtonDefaults.textStyleFor(height),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * Lead indicator: |A-B| / (A+B), filling from Team A's side in Team A's color when A leads and from Team B's side
+ * in Team B's color when B leads, with a caption ("Lakers leads by 3" / "Tied").
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun LeadIndicator(
     scoreA: Int,
     scoreB: Int,
     leaderName: String?,
@@ -249,72 +236,34 @@ private fun LeadProgressBar(
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "lead",
     )
-    val description = stringResource(R.string.lead_indicator_description)
-    val stateText = if (leaderName == null) {
+    val color by animateColorAsState((leader ?: Team.A).palette.accent, label = "leadColor")
+    val caption = if (leaderName == null) {
         stringResource(R.string.lead_state_tied)
     } else {
-        stringResource(R.string.lead_state_leading, leaderName, kotlin.math.abs(scoreA - scoreB))
+        stringResource(R.string.lead_state_leading, leaderName, abs(scoreA - scoreB))
     }
-    LinearWavyProgressIndicator(
-        progress = { progress.coerceIn(0f, 1f) },
-        // Static wave: no per-frame redraw while the scoreboard sits idle mid-game.
-        waveSpeed = 0.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer { scaleX = if (leader == Team.B) -1f else 1f }
-            .semantics {
-                contentDescription = description
-                stateDescription = stateText
-            },
-    )
-}
-
-/** Two columns of +1 / +2 / +3: the most-tapped controls, so they are large expressive buttons. */
-@Composable
-fun ScoreButtonGrid(
-    teamAName: String,
-    teamBName: String,
-    onScore: (Team, Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Team.entries.forEach { team ->
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GameRules.POINT_VALUES.forEach { points ->
-                    ScoreButton(
-                        teamName = if (team == Team.A) teamAName else teamBName,
-                        points = points,
-                        onClick = { onScore(team, points) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ScoreButton(teamName: String, points: Int, onClick: () -> Unit) {
-    val feedback = LocalFeedback.current
-    val height = ButtonDefaults.MediumContainerHeight
-    val description = pluralStringResource(R.plurals.score_button_description, points, points, teamName)
-    FilledTonalButton(
-        onClick = {
-            feedback.perform(if (points >= 3) FeedbackKind.Heavy else FeedbackKind.Medium)
-            onClick()
+    val description = stringResource(R.string.lead_indicator_description)
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) {
+            contentDescription = description
+            stateDescription = caption
         },
-        // Round at rest, morphs to a squarer shape while pressed.
-        shapes = ButtonDefaults.shapesFor(height),
-        contentPadding = ButtonDefaults.contentPaddingFor(height),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = height)
-            .semantics { contentDescription = description },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        LinearWavyProgressIndicator(
+            progress = { progress.coerceIn(0f, 1f) },
+            color = color,
+            // Static wave: no per-frame redraw while the scoreboard sits idle mid-game.
+            waveSpeed = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer { scaleX = if (leader == Team.B) -1f else 1f },
+        )
         Text(
-            text = pluralStringResource(R.plurals.score_button_label, points, points),
-            style = ButtonDefaults.textStyleFor(height),
-            textAlign = TextAlign.Center,
+            text = caption,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

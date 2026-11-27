@@ -1,5 +1,6 @@
 package com.cubepad.buckets.ui.theme
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -7,7 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.cubepad.buckets.R
 
-/** Space Grotesk, bundled from the RN app's @expo-google-fonts package (OFL). */
+/** Space Grotesk, the brand typeface carried over from the RN app (OFL). */
 val SpaceGrotesk = FontFamily(
     Font(R.font.space_grotesk_regular, FontWeight.Normal),
     Font(R.font.space_grotesk_medium, FontWeight.Medium),
@@ -20,9 +21,10 @@ private val base = Typography()
 private fun TextStyle.grotesk(weight: FontWeight) = copy(fontFamily = SpaceGrotesk, fontWeight = weight)
 
 /**
- * Same type scale as the RN app's `typography` object: M3 baseline sizes, Space Grotesk, weight 400
- * everywhere except titleMedium/titleSmall and labels (500).
+ * The full M3 Expressive type scale in Space Grotesk: baseline roles plus the emphasized roles used for
+ * scores, the game clock and headlines. Screens use these roles only, never one-off font sizes.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 val BucketsTypography = Typography(
     displayLarge = base.displayLarge.grotesk(FontWeight.Normal),
     displayMedium = base.displayMedium.grotesk(FontWeight.Normal),
@@ -39,4 +41,19 @@ val BucketsTypography = Typography(
     labelLarge = base.labelLarge.grotesk(FontWeight.Medium),
     labelMedium = base.labelMedium.grotesk(FontWeight.Medium),
     labelSmall = base.labelSmall.grotesk(FontWeight.Medium),
+    displayLargeEmphasized = base.displayLargeEmphasized.grotesk(FontWeight.Bold),
+    displayMediumEmphasized = base.displayMediumEmphasized.grotesk(FontWeight.Bold),
+    displaySmallEmphasized = base.displaySmallEmphasized.grotesk(FontWeight.Bold),
+    headlineLargeEmphasized = base.headlineLargeEmphasized.grotesk(FontWeight.SemiBold),
+    headlineMediumEmphasized = base.headlineMediumEmphasized.grotesk(FontWeight.SemiBold),
+    headlineSmallEmphasized = base.headlineSmallEmphasized.grotesk(FontWeight.SemiBold),
+    titleLargeEmphasized = base.titleLargeEmphasized.grotesk(FontWeight.SemiBold),
+    titleMediumEmphasized = base.titleMediumEmphasized.grotesk(FontWeight.Bold),
+    titleSmallEmphasized = base.titleSmallEmphasized.grotesk(FontWeight.Bold),
+    bodyLargeEmphasized = base.bodyLargeEmphasized.grotesk(FontWeight.Medium),
+    bodyMediumEmphasized = base.bodyMediumEmphasized.grotesk(FontWeight.Medium),
+    bodySmallEmphasized = base.bodySmallEmphasized.grotesk(FontWeight.Medium),
+    labelLargeEmphasized = base.labelLargeEmphasized.grotesk(FontWeight.SemiBold),
+    labelMediumEmphasized = base.labelMediumEmphasized.grotesk(FontWeight.SemiBold),
+    labelSmallEmphasized = base.labelSmallEmphasized.grotesk(FontWeight.SemiBold),
 )

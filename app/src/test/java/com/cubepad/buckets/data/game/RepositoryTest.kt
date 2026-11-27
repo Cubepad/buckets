@@ -54,7 +54,7 @@ class RepositoryTest {
         )
 
     @Test
-    fun `games come back newest first with their score log in order`() = runBlocking {
+    fun `games come back newest first with their score log in order`() = runBlocking<Unit> {
         games.save(game("old", 1_000))
         games.save(game("new", 2_000))
         val all = games.games.first()
@@ -63,14 +63,14 @@ class RepositoryTest {
     }
 
     @Test
-    fun `saving the same live game twice keeps both (event ids may repeat)`() = runBlocking {
+    fun `saving the same live game twice keeps both (event ids may repeat)`() = runBlocking<Unit> {
         games.save(game("g1", 1_000))
         games.save(game("g2", 2_000))
         assertThat(games.games.first().flatMap { it.scoreLog }).hasSize(4)
     }
 
     @Test
-    fun `delete and clear remove games and their events`() = runBlocking {
+    fun `delete and clear remove games and their events`() = runBlocking<Unit> {
         games.save(game("g1", 1_000))
         games.save(game("g2", 2_000))
         games.delete("g1")
@@ -81,12 +81,12 @@ class RepositoryTest {
     }
 
     @Test
-    fun `empty category table shows the defaults`() = runBlocking {
+    fun `empty category table shows the defaults`() = runBlocking<Unit> {
         assertThat(categories.categories.first()).isEqualTo(DefaultCategories.all)
     }
 
     @Test
-    fun `adding a category prepends it with a unique id`() = runBlocking {
+    fun `adding a category prepends it with a unique id`() = runBlocking<Unit> {
         assertThat(categories.add("League", "")).isTrue()
         val list = categories.categories.first()
         assertThat(list.first().id).isEqualTo("league-2")
@@ -96,7 +96,7 @@ class RepositoryTest {
     }
 
     @Test
-    fun `renaming a category updates the name shown on its games`() = runBlocking {
+    fun `renaming a category updates the name shown on its games`() = runBlocking<Unit> {
         games.save(game("g1", 1_000, "duel", "1v1 Battles"))
         games.save(game("g2", 2_000, "pickup", "Pickup Games"))
         categories.update("duel", "Head to Head", "1 on 1")
@@ -107,7 +107,7 @@ class RepositoryTest {
     }
 
     @Test
-    fun `deleting a category moves its games to the chosen replacement`() = runBlocking {
+    fun `deleting a category moves its games to the chosen replacement`() = runBlocking<Unit> {
         games.save(game("g1", 1_000, "duel", "1v1 Battles"))
         categories.delete("duel", replacementId = "league")
         assertThat(categories.categories.first().map { it.id }).doesNotContain("duel")
@@ -117,7 +117,7 @@ class RepositoryTest {
     }
 
     @Test
-    fun `games saved after the categories were loaded survive a category edit (B3)`() = runBlocking {
+    fun `games saved after the categories were loaded survive a category edit (B3)`() = runBlocking<Unit> {
         categories.categories.first() // "open the Categories tab"
         games.save(game("late", 5_000))
         categories.update("league", "Rec League", "")
@@ -126,7 +126,7 @@ class RepositoryTest {
     }
 
     @Test
-    fun `changing a game's category`() = runBlocking {
+    fun `changing a game's category`() = runBlocking<Unit> {
         games.save(game("g1", 1_000))
         games.setCategory("g1", DefaultCategories.all[3])
         assertThat(games.games.first().single().categoryName).isEqualTo("League")

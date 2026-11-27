@@ -19,9 +19,11 @@
     <string name="tab_scoreboard">Scoreboard</string>
     <string name="tab_history">History</string>
     <string name="tab_categories">Categories</string>
+    <string name="nav_expand">Expand navigation</string>
+    <string name="nav_collapse">Collapse navigation</string>
 
     <!-- Scoreboard -->
-    <string name="scoreboard_title">Buckets Scoreboard</string>
+    <string name="scoreboard_title">Scoreboard</string>
     <string name="menu_more">More options</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_about">About</string>
@@ -37,11 +39,15 @@
         <item quantity="one">Add %1$d point to %2$s</item>
         <item quantity="other">Add %1$d points to %2$s</item>
     </plurals>
-    <string name="score_description">%1$s %2$d, %3$s %4$d</string>
+    <plurals name="team_score_description">
+        <item quantity="one">%1$s: %2$d point</item>
+        <item quantity="other">%1$s: %2$d points</item>
+    </plurals>
     <string name="lead_indicator_description">Score lead</string>
     <string name="lead_state_tied">Tied</string>
     <string name="lead_state_leading">%1$s leads by %2$d</string>
-    <string name="game_log_label">Game Log:</string>
+    <string name="game_log_label">Game log</string>
+    <string name="game_clock">Game clock</string>
     <string name="last_scorer_prefix">Last Scorer: Team %1$s scored (</string>
     <string name="last_scorer_suffix" translatable="false">)</string>
     <string name="no_score_yet">No score yet</string>
@@ -55,6 +61,11 @@
 
     <!-- History -->
     <string name="history_title">History</string>
+    <plurals name="history_subtitle">
+        <item quantity="one">%d saved game</item>
+        <item quantity="other">%d saved games</item>
+    </plurals>
+    <string name="delete_game">Delete game</string>
     <string name="filter_categories">Filter categories</string>
     <string name="filter_all">All</string>
     <string name="clear_all_history">Clear All History</string>
@@ -64,8 +75,7 @@
     <string name="delete_game_title">Delete game?</string>
     <string name="delete_game_text">This removes %1$s vs %2$s from your history.</string>
     <string name="duration_label">Duration: %1$s</string>
-    <string name="history_score">%1$d — %2$d</string>
-    <string name="history_card_description">%1$s. %2$s %3$d, %4$s %5$d</string>
+    <string name="history_card_description">%1$s. %2$s %3$d, %4$s %5$d. Duration %6$s. %7$s</string>
     <string name="change_category">Change category, current: %1$s</string>
     <string name="winner">Winner</string>
     <string name="game_log_title">Game log</string>
@@ -74,7 +84,11 @@
     <string name="log_entry_description">%1$s +%2$d at %3$s</string>
 
     <!-- Categories -->
-    <string name="categories_title">Game Categories</string>
+    <string name="categories_title">Categories</string>
+    <plurals name="categories_subtitle">
+        <item quantity="one">%d category</item>
+        <item quantity="other">%d categories</item>
+    </plurals>
     <string name="add_category">Add category</string>
     <string name="rename">Rename</string>
     <string name="no_categories">No categories available.</string>
@@ -128,12 +142,10 @@
 
     <string name="reset_settings_label">Reset app settings</string>
     <string name="reset_settings_desc">Restore the default theme, names, and feedback preferences.</string>
-    <string name="reset_settings_button">Reset settings</string>
     <string name="reset_settings_title">Reset app settings?</string>
     <string name="reset_settings_text">This will restore the default theme and team name values.</string>
     <string name="clear_matches_label">Clear saved matches</string>
     <string name="clear_matches_desc">Remove all saved games from the history list.</string>
-    <string name="clear_history_button">Clear history</string>
     <string name="clear_saved_title">Clear saved history?</string>
     <string name="clear_saved_text">This permanently removes all saved games from history.</string>
 
