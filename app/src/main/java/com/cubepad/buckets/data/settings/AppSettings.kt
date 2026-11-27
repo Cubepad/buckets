@@ -1,0 +1,31 @@
+package com.cubepad.buckets.data.settings
+
+/** Theme choice from Settings → Appearance. Stored as "system" / "light" / "dark", same as the RN app. */
+enum class ThemeMode(val storageValue: String) {
+    System("system"),
+    Light("light"),
+    Dark("dark"),
+    ;
+
+    companion object {
+        fun fromStorage(value: String?): ThemeMode = entries.firstOrNull { it.storageValue == value } ?: System
+    }
+}
+
+/** All user settings (`AppSettings` in the RN app). Same names, defaults and meaning. */
+data class AppSettings(
+    val themeMode: ThemeMode = ThemeMode.System,
+    val hapticsEnabled: Boolean = true,
+    /** Kept for data compatibility only. The RN app had no UI for it and no sounds (B9). */
+    val soundEnabled: Boolean = true,
+    val vibrationEnabled: Boolean = true,
+    val autoStartTimerOnScore: Boolean = true,
+    val showLastScorerSummary: Boolean = true,
+    val showEditHints: Boolean = true,
+    val confirmDestructiveActions: Boolean = true,
+    val showScoreProgress: Boolean = true,
+    val showHistoryCategoryFilters: Boolean = true,
+    /** Raw default name as typed in Settings → Team Names (may be blank; displayed via teamDisplayName). */
+    val teamAName: String = "Team A",
+    val teamBName: String = "Team B",
+)

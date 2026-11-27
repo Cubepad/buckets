@@ -1,0 +1,52 @@
+# Changes from the React Native version
+
+Buckets 2.0.0 is a native Kotlin / Jetpack Compose rewrite of the RN/Expo app (1.0.0). Features, screens, flows,
+stored data and game rules are the same. This file lists everything that **behaves differently**, and why.
+Every item was agreed in `MIGRATION_PLAN.md` §10.
+
+## Bug fixes
+
+| # | Before (RN) | Now | Why |
+|---|---|---|---|
+| B1 | The timer started on every score tap and when tapping a team name, even with "Auto-start timer on score input" off. | The switch is honoured. Opening the rename dialog never starts the timer. | The setting did nothing. |
+| B2 | Changing *any* setting (even the theme) reset the live team names to the defaults, wiping in-game renames. A blank default name showed as an empty label. | A team follows a changed default only while it still shows the old default. In-game renames are kept. Blank names show as "Team A" / "Team B". | Renames were silently lost mid-game. |
+| B3 | Renaming or deleting a category after saving new games could **delete those games** (the Categories tab wrote back a stale copy of the history). | All screens read the database live, and category edits update games in one transaction. | Data loss. |
+| B4 | Category IDs were slugs of the name, so two categories called "League" had the same ID, and a name made only of emoji got an empty ID. | New IDs are made unique (`league-2`, `category`). Existing IDs are kept exactly as they were. | Games could end up attached to the wrong category. |
+| B5 | Deleting one game from History never asked for confirmation. | It asks when "Confirm destructive actions" is on, like every other destructive action. | Consistency with the setting. |
+| B8 | Settings-row taps buzzed even with Haptics off. With both toggles on, haptics and vibration fired together. | All feedback respects the Haptics and Vibration toggles. Haptics uses the system haptic patterns; Vibration keeps the RN 8/10/15/20 ms one-shots. | The toggles weren't fully honoured. |
+| B9 | The "Game saved to history" snackbar was tied to a hidden `soundEnabled` setting. | The snackbar always shows (which is what users saw anyway). `soundEnabled` is migrated and stored but unused. The app never had sounds. | Dead setting. |
+| B10 | Undo cleared "Last Scorer" to "No score yet". | Undo shows the previous scorer. | The summary was wrong after an undo. |
+| B11 | The Appearance row said "Switch themes and customize team colors". | "Switch between system, light and dark themes". | Team colors never existed. |
+| B12 | Hiding the History category chips while a filter was selected kept filtering, with no visible chip. | Hiding the chips (or deleting the selected category) resets the filter to All. | Games looked missing. |
+| B13 | The timer was a JS interval that could drift or stall in the background. | The timer is computed from the wall clock, so it is accurate in the background and after a restart. | Accuracy. |
+
+**Kept as-is (on purpose):** Save doesn't end or reset the game, so repeated saves create separate history entries (B6).
+There is still no category picker on the scoreboard; games go to "Pickup Games", or the first category if that one is gone (B7).
+
+## Behaviour changes requested for the rewrite
+
+- **The live game is saved to disk.** Score, log, timer and team names survive rotation, process death and swiping the app away.
+  The RN app lost the game in all three cases.
+- **The screen stays on** while the scoreboard is visible and the timer is running.
+- **Landscape and large screens.** The app is no longer portrait-locked. The scoreboard switches to a two-pane layout in landscape
+  and on wide windows, the tabs become a navigation rail on large screens, and content is width-limited on tablets.
+- **Font scaling.** Score digits shrink to fit instead of clipping (tested at 200%). Game controls that don't fit move into an overflow menu.
+- **Accessibility.** Every score button says what it does ("Add 2 points to Lakers"). The score is announced when it changes. Touch targets are at least 48dp.
+- **Dates on new games use the device locale** (the RN app always used US English, e.g. "Nov 27, 2026"). Migrated games keep their original label.
+- **About** shows the real build version ("Version 2.0.0") instead of the hard-coded "1.0.0 (Alpha)".
+- **Category editor:** Save is disabled while the name is blank (the RN dialog silently ignored the tap).
+- **Deleting every category** brings the defaults back immediately. RN showed "No categories available." until the next launch, then restored them.
+- **Minimum Android version is 12 (API 31)**, up from 7.0 (API 24).
+
+## Removed
+
+- The `myapp://` deep link and the "+not-found" screen (Expo template, never used).
+- Permissions the RN/Expo runtime added but the app never used: `INTERNET`, `SYSTEM_ALERT_WINDOW`, `READ/WRITE_EXTERNAL_STORAGE`.
+  The only permission left is `VIBRATE`. No permissions were added.
+- Unused template assets and code (SpaceMono font, web favicon, iOS config, Themed*/Collapsible/ExternalLink components).
+
+## Look and feel
+
+Material 3 Expressive with Material You dynamic color, the RN brand palette (seed `#005FAF`) as the fallback, and Space Grotesk.
+Additions include large shape-morphing score buttons, spring motion, animated score digits, a wavy lead bar, an expressive button group,
+segmented settings lists, connected toggle buttons for the theme, expressive loading indicators, and predictive back.
