@@ -41,6 +41,17 @@ class SettingsRepository @Inject constructor(
     /** Data & Reset → Reset settings: every setting back to its default (categories and history untouched). */
     suspend fun resetToDefaults() = update { AppSettings() }
 
+    /**
+     * Delete all data: removes every stored setting (back to defaults). The legacy-migration flag is kept so the old
+     * app's data (deleted at the same time) is never looked for again.
+     */
+    suspend fun clearAll() {
+        dataStore.edit { prefs ->
+            prefs.clear()
+            prefs[Keys.legacyMigrationDone] = true
+        }
+    }
+
     suspend fun isLegacyMigrationDone(): Boolean = data.first()[Keys.legacyMigrationDone] ?: false
 
     suspend fun markLegacyMigrationDone() {

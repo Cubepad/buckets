@@ -2,11 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The only permission the RN app actually used (vibration feedback). -->
+    <!-- Optional vibration feedback on score buttons. The app's only permission: no INTERNET, so nothing can
+         leave the device. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <queries>
-        <!-- About screen: open website / GitHub / email links. -->
+        <!-- About screen: open the privacy policy, website and GitHub in a browser, and the contact email. -->
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
@@ -23,7 +24,6 @@
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
-        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -41,6 +41,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Don't initialise EmojiCompat: it would ask Google Play services' font provider for a downloadable emoji
+             font. Emoji use the device's built-in font instead. (androidx.startup is a transitive runtime
+             dependency, so lint can't see the class: MissingClass is a false positive here.) -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:ignore="MissingClass"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
     </application>
 
 </manifest>

@@ -282,7 +282,7 @@ private fun ScoreButton(team: Team, teamName: String, points: Int, height: Dp, o
 
 /**
  * Lead indicator: |A-B| / (A+B), filling from Team A's side in Team A's color when A leads and from Team B's side
- * in Team B's color when B leads, with a caption ("Lakers leads by 3" / "Tied").
+ * in Team B's color when B leads, with a caption ("Riverside leads by 3" / "Tied").
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

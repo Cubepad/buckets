@@ -326,7 +326,7 @@ private fun RenameTeamDialog(
 
 private val previewState = ScoreboardUiState(
     isLoading = false,
-    teamAName = "Lakers",
+    teamAName = "Riverside",
     teamBName = "Team B",
     scoreA = 21,
     scoreB = 18,

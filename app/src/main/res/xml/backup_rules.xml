@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Auto Backup (Android 11 and lower semantics). Backs up the Room database and DataStore files.
-     The legacy RKStorage database is included too, so a restore onto a fresh install still migrates. -->
-<full-backup-content>
-    <include domain="database" path="." />
-    <include domain="file" path="datastore/" />
-</full-backup-content>

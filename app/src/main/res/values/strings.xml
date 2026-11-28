@@ -155,6 +155,34 @@
     <string name="clear_saved_title">Clear saved history?</string>
     <string name="clear_saved_text">This permanently removes all saved games from history.</string>
 
+    <string name="export_games_label">Export games</string>
+    <string name="export_games_desc">Save your games and categories to a file you choose</string>
+    <string name="import_games_label">Import games</string>
+    <string name="import_games_desc">Add games from a Buckets export file</string>
+    <string name="data_on_device_note">Your games stay on this device. They aren’t uploaded or backed up to the cloud; they move to a new phone with Android’s phone-to-phone transfer, or you can export them to a file.</string>
+    <plurals name="export_done">
+        <item quantity="one">Exported %d game</item>
+        <item quantity="other">Exported %d games</item>
+    </plurals>
+    <plurals name="import_done">
+        <item quantity="one">Imported %d game</item>
+        <item quantity="other">Imported %d games</item>
+    </plurals>
+    <plurals name="import_done_with_skipped">
+        <item quantity="one">Imported %1$d game, skipped %2$d already in history</item>
+        <item quantity="other">Imported %1$d games, skipped %2$d already in history</item>
+    </plurals>
+    <string name="export_failed">Couldn’t save the file. Try another location.</string>
+    <string name="import_not_a_backup">That file isn’t a Buckets export.</string>
+    <string name="import_failed">Couldn’t read the file.</string>
+
+    <string name="delete_all_label">Delete all data</string>
+    <string name="delete_all_desc">Erase every saved game, category, setting and the game in progress</string>
+    <string name="delete_all_title">Delete all data?</string>
+    <string name="delete_all_text">This permanently erases all saved games, categories, team names, settings and the game in progress from this device. It can’t be undone. Export your games first if you want to keep them.</string>
+    <string name="delete_all_confirm">Delete everything</string>
+    <string name="delete_all_done">All data deleted</string>
+
     <!-- About -->
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s</string>
@@ -166,8 +194,19 @@
     <string name="about_website_value" translatable="false">davidolaniyan.com</string>
     <string name="about_github">GitHub</string>
     <string name="about_github_value" translatable="false">github.com/Cubepad/buckets</string>
-    <string name="about_email">Email</string>
-    <string name="about_email_value" translatable="false">davideniola108@gmail.com</string>
+    <string name="about_email">Contact</string>
+    <!-- Support and privacy contact. Placeholder: replace before publishing (see PLAY_RELEASE_CHECKLIST.md). -->
+    <string name="about_email_value" translatable="false">PRIVACY_CONTACT_EMAIL</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_desc">Buckets collects no personal data</string>
+    <!-- Hosted from docs/privacy-policy.md with GitHub Pages (see PLAY_RELEASE_CHECKLIST.md). -->
+    <string name="privacy_policy_url" translatable="false">https://cubepad.github.io/buckets/privacy-policy/</string>
+    <string name="licenses_title">Open-source licenses</string>
+    <string name="licenses_desc">Libraries and fonts used by Buckets</string>
+    <string name="licenses_fonts">Fonts</string>
+    <string name="licenses_libraries">Libraries</string>
+    <string name="about_legal">Privacy &amp; legal</string>
+    <string name="about_disclaimer">Buckets is an independent app. It is not affiliated with, endorsed by or sponsored by any professional or amateur basketball league, association or team.</string>
     <!-- %1$d is the current year, not a count. -->
     <string name="about_copyright" tools:ignore="PluralsCandidate">© %1$d David Olaniyan</string>
     <string name="opens_externally">Opens externally</string>

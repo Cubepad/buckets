@@ -135,6 +135,13 @@ class ScoreboardViewModel @Inject constructor(
                 restored ?: GameState.fresh(initial.teamAName, initial.teamBName)
             }
             startHeartbeat()
+            // Settings > Delete all data: drop the game held in memory and start fresh with the default names.
+            launch {
+                activeGameRepository.cleared.collect {
+                    val defaults = AppSettings()
+                    game.value = GameState.fresh(defaults.teamAName, defaults.teamBName)
+                }
+            }
 
             // Default names changed in Settings: follow them only where the game still shows the old default (B2).
             var previous = initial.teamAName to initial.teamBName

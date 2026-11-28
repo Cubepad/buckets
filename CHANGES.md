@@ -31,7 +31,7 @@ There is still no category picker on the scoreboard; games go to "Pickup Games",
 - **Landscape and large screens.** The app is no longer portrait-locked. The scoreboard switches to a two-pane layout in landscape
   and on wide windows, the tabs become a navigation rail on large screens, and content is width-limited on tablets.
 - **Font scaling.** Score digits shrink to fit instead of clipping (tested at 200%). Game controls that don't fit move into an overflow menu.
-- **Accessibility.** Every score button says what it does ("Add 2 points to Lakers"). The score is announced when it changes. Touch targets are at least 48dp.
+- **Accessibility.** Every score button says what it does ("Add 2 points to Riverside"). The score is announced when it changes. Touch targets are at least 48dp.
 - **Dates on new games use the device locale** (the RN app always used US English, e.g. "Nov 27, 2026"). Migrated games keep their original label.
 - **About** shows the real build version ("Version 2.0.0") instead of the hard-coded "1.0.0 (Alpha)".
 - **Category editor:** Save is disabled while the name is blank (the RN dialog silently ignored the tap).
@@ -44,6 +44,27 @@ There is still no category picker on the scoreboard; games go to "Pickup Games",
 - Permissions the RN/Expo runtime added but the app never used: `INTERNET`, `SYSTEM_ALERT_WINDOW`, `READ/WRITE_EXTERNAL_STORAGE`.
   The only permission left is `VIBRATE`. No permissions were added.
 - Unused template assets and code (SpaceMono font, web favicon, iOS config, Themed*/Collapsible/ExternalLink components).
+- The React Native source (`legacy-rn/`) and Expo/EAS configuration were removed from the repository once the native
+  app was complete (approved). The EAS signing keystores were never in this repository.
+
+## Privacy and Google Play compliance (see COMPLIANCE_AUDIT.md and PLAY_RELEASE_CHECKLIST.md)
+
+- **Nothing leaves the device.** No `INTERNET` permission, no analytics, ads, crash reporting or Google Play services.
+- **No cloud backup.** Android cloud backup is turned off for all app data. Phone-to-phone transfer (cable or direct)
+  still moves games and settings to a new phone; the old RN database (`RKStorage`) is not transferred.
+- **Export / import games (new).** *Settings > Data & reset* can save all games and categories to a JSON file the user
+  picks (system file picker, no storage permission) and import such a file later. Import adds games that aren't already
+  in history and validates the file.
+- **Delete all data (new).** One action, always confirmed, that erases saved games, categories, settings, the game in
+  progress and the leftover RN database, then compacts the database file.
+- **About:** privacy policy link, open-source licenses screen (AboutLibraries plus the two fonts' OFL texts), contact
+  email (placeholder `PRIVACY_CONTACT_EMAIL`, replacing the personal address), and a "not affiliated with any league"
+  disclaimer.
+- **EmojiCompat** is no longer initialised, so the app never asks Google Play services' font provider for a font.
+- **Game clock pauses when the app is closed** (its process ends). Previously it kept counting from the device clock.
+  Backgrounding the app still keeps it running.
+- Real NBA team names used in developer previews and tests were replaced with invented ones.
+- The repository is licensed under the PolyForm Noncommercial License 1.0.0 (`LICENSE`).
 
 ## Redesign (Material 3 Expressive)
 
@@ -63,7 +84,7 @@ The UI was redesigned to follow Material 3 Expressive consistently. Features and
 - **Team colors:** Team A always uses the primary (logo blue) family and Team B the tertiary (logo navy) family, on the scoreboard, lead bar, history results and game log.
 - **Scoreboard:** each team is a colored panel with its name, an animated score and its own shape-morphing +1/+2/+3 buttons
   (RN: one card with a shared score row and two button columns). The game clock is its own card with a large play/pause toggle,
-  and Undo / Save / New Game are an expressive button group. The lead bar is a wavy indicator with a caption (e.g. Lakers leads by 3).
+  and Undo / Save / New Game are an expressive button group. The lead bar is a wavy indicator with a caption (e.g. Riverside leads by 3).
   Settings moved from the overflow menu to an app bar icon; About stays in the overflow menu.
   In landscape and on tablets the scoreboard is three columns: Team A | clock and controls | Team B.
 - **Navigation:** expressive short navigation bar on phones. From 600dp a modal wide navigation rail (expands as an overlay); from

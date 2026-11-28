@@ -1,5 +1,16 @@
 package com.cubepad.buckets.ui.settings
 
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import com.cubepad.buckets.data.backup.BackupCodec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -96,22 +107,74 @@ import com.cubepad.buckets.ui.theme.BucketsSwatch
 import com.cubepad.buckets.ui.theme.BucketsTheme
 import com.cubepad.buckets.ui.theme.isDark
 
+/** Data & reset actions (export / import use the system file picker; no storage permission). */
+class DataActions(
+    val onExportGames: () -> Unit,
+    val onImportGames: () -> Unit,
+    val onResetSettings: () -> Unit,
+    val onClearHistory: () -> Unit,
+    val onDeleteAllData: () -> Unit,
+) {
+    companion object {
+        val None = DataActions({}, {}, {}, {}, {})
+    }
+}
+
 @Composable
-fun SettingsRoute(onBack: () -> Unit, onOpenAbout: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsRoute(
+    onBack: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onOpenLicenses: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { message ->
+            snackbarHostState.showSnackbar(message.text(context))
+        }
+    }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(BackupCodec.MIME_TYPE),
+    ) { uri -> if (uri != null) viewModel.exportGames(uri) }
+    // Some file managers label JSON as text or binary, so accept those too; the content is validated on import.
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importGames(uri)
+    }
     SettingsScreen(
         settings = settings,
         onBack = onBack,
         onOpenAbout = onOpenAbout,
+        onOpenLicenses = onOpenLicenses,
         onUpdate = viewModel::update,
-        onResetSettings = viewModel::resetSettings,
-        onClearHistory = viewModel::clearHistory,
+        dataActions = DataActions(
+            onExportGames = { exportLauncher.launch(viewModel.suggestedExportFileName()) },
+            onImportGames = { importLauncher.launch(arrayOf(BackupCodec.MIME_TYPE, "text/plain", "application/octet-stream")) },
+            onResetSettings = viewModel::resetSettings,
+            onClearHistory = viewModel::clearHistory,
+            onDeleteAllData = viewModel::deleteAllData,
+        ),
+        snackbarHostState = snackbarHostState,
     )
 }
 
+private fun SettingsMessage.text(context: Context): String = when (this) {
+    is SettingsMessage.Exported -> context.resources.getQuantityString(R.plurals.export_done, games, games)
+    is SettingsMessage.Imported -> if (skipped > 0) {
+        context.resources.getQuantityString(R.plurals.import_done_with_skipped, imported, imported, skipped)
+    } else {
+        context.resources.getQuantityString(R.plurals.import_done, imported, imported)
+    }
+    SettingsMessage.ExportFailed -> context.getString(R.string.export_failed)
+    SettingsMessage.ImportNotABackup -> context.getString(R.string.import_not_a_backup)
+    SettingsMessage.ImportFailed -> context.getString(R.string.import_failed)
+    SettingsMessage.AllDataDeleted -> context.getString(R.string.delete_all_done)
+}
+
 /**
- * All settings on one page (Material 3 Expressive settings pattern): titled sections of grouped cards with inline
- * controls. On wide windows the sections flow into two columns.
+ * Settings (Material 3 Expressive settings pattern): titled sections of grouped cards with inline controls. One page
+ * on phones; a section sidebar with a detail pane on wide windows.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -119,12 +182,16 @@ fun SettingsScreen(
     settings: AppSettings?,
     onBack: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenLicenses: () -> Unit,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
-    onResetSettings: () -> Unit,
-    onClearHistory: () -> Unit,
+    dataActions: DataActions,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
+    var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
+    val onResetSettings = dataActions.onResetSettings
+    val onClearHistory = dataActions.onClearHistory
     // Tablets / desktop: list-detail with a section sidebar. Phones: one scrolling page.
     val listDetail = rememberWindowWidthClass() >= WidthClass.Expanded
 
@@ -133,6 +200,7 @@ fun SettingsScreen(
         subtitle = stringResource(R.string.settings_subtitle),
         onBack = onBack,
         scrollable = !listDetail,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) {
         if (settings == null) {
             Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
@@ -146,11 +214,15 @@ fun SettingsScreen(
                 SettingsSection.Gameplay -> GameplaySection(settings, onUpdate)
                 SettingsSection.Feedback -> FeedbackSection(settings, onUpdate)
                 SettingsSection.Data -> DataSection(
+                    onExportGames = dataActions.onExportGames,
+                    onImportGames = dataActions.onImportGames,
                     onResetSettings = { if (confirm) confirmReset = true else onResetSettings() },
                     onClearHistory = { if (confirm) confirmClear = true else onClearHistory() },
+                    // Always confirmed, whatever the "confirm destructive actions" setting says.
+                    onDeleteAllData = { confirmDeleteAll = true },
                 )
                 // The detail pane has room for the whole About page; phones link to it.
-                SettingsSection.About -> if (listDetail) AboutContent() else AboutSection(onOpenAbout)
+                SettingsSection.About -> if (listDetail) AboutContent(onOpenLicenses = onOpenLicenses) else AboutSection(onOpenAbout)
             }
         }
 
@@ -185,6 +257,19 @@ fun SettingsScreen(
                 onClearHistory()
             },
             onDismiss = { confirmClear = false },
+        )
+    }
+    if (confirmDeleteAll) {
+        ConfirmDialog(
+            title = stringResource(R.string.delete_all_title),
+            text = stringResource(R.string.delete_all_text),
+            confirmLabel = stringResource(R.string.delete_all_confirm),
+            icon = Icons.Outlined.DeleteForever,
+            onConfirm = {
+                confirmDeleteAll = false
+                dataActions.onDeleteAllData()
+            },
+            onDismiss = { confirmDeleteAll = false },
         )
     }
 }
@@ -513,10 +598,41 @@ private fun FeedbackSection(settings: AppSettings, onUpdate: ((AppSettings) -> A
 }
 
 @Composable
-private fun DataSection(onResetSettings: () -> Unit, onClearHistory: () -> Unit) {
+private fun DataSection(
+    onExportGames: () -> Unit,
+    onImportGames: () -> Unit,
+    onResetSettings: () -> Unit,
+    onClearHistory: () -> Unit,
+    onDeleteAllData: () -> Unit,
+) {
     SectionHeader(stringResource(R.string.section_data))
     SettingsGroup {
         GroupCard(0, 2) {
+            SettingsRow(
+                icon = Icons.Outlined.FileUpload,
+                title = stringResource(R.string.export_games_label),
+                summary = stringResource(R.string.export_games_desc),
+                onClick = onExportGames,
+            )
+        }
+        GroupCard(1, 2) {
+            SettingsRow(
+                icon = Icons.Outlined.FileDownload,
+                title = stringResource(R.string.import_games_label),
+                summary = stringResource(R.string.import_games_desc),
+                onClick = onImportGames,
+            )
+        }
+    }
+    Text(
+        stringResource(R.string.data_on_device_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+    )
+    Spacer(Modifier.size(12.dp))
+    SettingsGroup {
+        GroupCard(0, 3) {
             SettingsRow(
                 icon = Icons.Outlined.RestartAlt,
                 title = stringResource(R.string.reset_settings_label),
@@ -524,7 +640,7 @@ private fun DataSection(onResetSettings: () -> Unit, onClearHistory: () -> Unit)
                 onClick = onResetSettings,
             )
         }
-        GroupCard(1, 2) {
+        GroupCard(1, 3) {
             SettingsRow(
                 icon = Icons.Outlined.DeleteSweep,
                 title = stringResource(R.string.clear_matches_label),
@@ -532,6 +648,16 @@ private fun DataSection(onResetSettings: () -> Unit, onClearHistory: () -> Unit)
                 iconTint = MaterialTheme.colorScheme.error,
                 titleColor = MaterialTheme.colorScheme.error,
                 onClick = onClearHistory,
+            )
+        }
+        GroupCard(2, 3) {
+            SettingsRow(
+                icon = Icons.Outlined.DeleteForever,
+                title = stringResource(R.string.delete_all_label),
+                summary = stringResource(R.string.delete_all_desc),
+                iconTint = MaterialTheme.colorScheme.error,
+                titleColor = MaterialTheme.colorScheme.error,
+                onClick = onDeleteAllData,
             )
         }
     }
@@ -566,12 +692,12 @@ private fun AboutSection(onOpenAbout: () -> Unit) {
 @Composable
 private fun SettingsPreviewContent() = BucketsTheme(dynamicColor = false) {
     SettingsScreen(
-        settings = AppSettings(teamAName = "Lakers"),
+        settings = AppSettings(teamAName = "Riverside"),
         onBack = {},
         onOpenAbout = {},
+        onOpenLicenses = {},
         onUpdate = {},
-        onResetSettings = {},
-        onClearHistory = {},
+        dataActions = DataActions.None,
     )
 }
 

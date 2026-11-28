@@ -8,6 +8,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.cubepad.buckets.di.ActiveGameStore
 import com.cubepad.buckets.game.GameState
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -22,6 +25,17 @@ class ActiveGameRepository @Inject constructor(
     @param:ActiveGameStore private val dataStore: DataStore<Preferences>,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+
+    private val _cleared = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Emits after [clear], so the scoreboard drops the game it holds in memory. */
+    val cleared: SharedFlow<Unit> = _cleared.asSharedFlow()
+
+    /** Delete all data: removes the in-progress game and the clock heartbeat. */
+    suspend fun clear() {
+        dataStore.edit { it.clear() }
+        _cleared.emit(Unit)
+    }
 
     suspend fun load(): GameState? = try {
         dataStore.data.first()[KEY]?.let { json.decodeFromString(GameState.serializer(), it) }

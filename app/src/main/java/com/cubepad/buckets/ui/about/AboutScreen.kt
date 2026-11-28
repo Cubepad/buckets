@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -59,7 +61,11 @@ import androidx.compose.ui.unit.dp
 import com.cubepad.buckets.BuildConfig
 import com.cubepad.buckets.R
 import com.cubepad.buckets.ui.components.pressScale
+import com.cubepad.buckets.ui.settings.GroupCard
+import com.cubepad.buckets.ui.settings.SectionHeader
+import com.cubepad.buckets.ui.settings.SettingsGroup
 import com.cubepad.buckets.ui.settings.SettingsPage
+import com.cubepad.buckets.ui.settings.SettingsRow
 import com.cubepad.buckets.ui.theme.BucketsTheme
 import java.time.Year
 
@@ -67,24 +73,25 @@ private const val WEBSITE_URL = "https://davidolaniyan.com/"
 private const val GITHUB_URL = "https://github.com/Cubepad/buckets"
 
 @Composable
-fun AboutRoute(onBack: (() -> Unit)?) = AboutScreen(versionName = BuildConfig.VERSION_NAME, onBack = onBack)
+fun AboutRoute(onBack: (() -> Unit)?, onOpenLicenses: () -> Unit) =
+    AboutScreen(versionName = BuildConfig.VERSION_NAME, onBack = onBack, onOpenLicenses = onOpenLicenses)
 
 private data class Link(val icon: ImageVector, val label: Int, val value: String, val uri: String)
 
 @Composable
-fun AboutScreen(versionName: String, onBack: (() -> Unit)?) {
+fun AboutScreen(versionName: String, onBack: (() -> Unit)?, onOpenLicenses: () -> Unit) {
     SettingsPage(title = stringResource(R.string.about_title), subtitle = null, onBack = onBack) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth >= 760.dp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { AboutHero(versionName) }
-                    Column(Modifier.weight(1f)) { AboutDetails() }
+                    Column(Modifier.weight(1f)) { AboutDetails(onOpenLicenses) }
                 }
             } else {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(Modifier.widthIn(max = 560.dp)) {
                         AboutHero(versionName)
-                        AboutDetails()
+                        AboutDetails(onOpenLicenses)
                     }
                 }
             }
@@ -94,10 +101,10 @@ fun AboutScreen(versionName: String, onBack: (() -> Unit)?) {
 
 /** Hero and details stacked, without a page around them: the About pane of the Settings list-detail layout. */
 @Composable
-fun AboutContent(versionName: String = BuildConfig.VERSION_NAME) {
+fun AboutContent(onOpenLicenses: () -> Unit, versionName: String = BuildConfig.VERSION_NAME) {
     Column(Modifier.widthIn(max = 640.dp)) {
         AboutHero(versionName)
-        AboutDetails()
+        AboutDetails(onOpenLicenses)
     }
 }
 
@@ -183,9 +190,14 @@ private fun AboutHero(versionName: String) {
     }
 }
 
-/** Developer card, then the links as a row of tonal tiles, then the copyright line. */
+/**
+ * Developer card, the links as a row of tonal tiles, then privacy & legal (privacy policy, open-source licenses),
+ * the no-affiliation disclaimer and the copyright line.
+ */
 @Composable
-private fun AboutDetails() {
+private fun AboutDetails(onOpenLicenses: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    val privacyPolicyUrl = stringResource(R.string.privacy_policy_url)
     val email = stringResource(R.string.about_email_value)
     val year = remember { Year.now().value }
     val links = listOf(
@@ -198,12 +210,38 @@ private fun AboutDetails() {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             links.forEach { LinkTile(it, Modifier.weight(1f)) }
         }
+        SectionHeader(stringResource(R.string.about_legal))
+        SettingsGroup {
+            GroupCard(0, 2) {
+                SettingsRow(
+                    icon = Icons.Outlined.PrivacyTip,
+                    title = stringResource(R.string.privacy_policy),
+                    summary = stringResource(R.string.privacy_policy_desc),
+                    onClick = { runCatching { uriHandler.openUri(privacyPolicyUrl) } },
+                )
+            }
+            GroupCard(1, 2) {
+                SettingsRow(
+                    icon = Icons.Outlined.Description,
+                    title = stringResource(R.string.licenses_title),
+                    summary = stringResource(R.string.licenses_desc),
+                    onClick = onOpenLicenses,
+                )
+            }
+        }
+        Text(
+            text = stringResource(R.string.about_disclaimer),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, start = 8.dp, end = 8.dp),
+        )
         Text(
             text = stringResource(R.string.about_copyright, year),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
         )
     }
 }
@@ -287,8 +325,8 @@ private fun LinkTile(link: Link, modifier: Modifier = Modifier) {
 
 @PreviewLightDark
 @Composable
-private fun AboutPreview() = BucketsTheme(dynamicColor = false) { AboutScreen(versionName = "2.0.0", onBack = {}) }
+private fun AboutPreview() = BucketsTheme(dynamicColor = false) { AboutScreen(versionName = "2.0.0", onBack = {}, onOpenLicenses = {}) }
 
 @Preview(name = "Tablet", device = Devices.TABLET)
 @Composable
-private fun AboutTabletPreview() = BucketsTheme(dynamicColor = false) { AboutScreen(versionName = "2.0.0", onBack = {}) }
+private fun AboutTabletPreview() = BucketsTheme(dynamicColor = false) { AboutScreen(versionName = "2.0.0", onBack = {}, onOpenLicenses = {}) }

@@ -8,7 +8,7 @@ class GameRulesTest {
 
     @Test
     fun `team display name`() {
-        assertThat(GameRules.teamDisplayName("  Lakers ", Team.A)).isEqualTo("Lakers")
+        assertThat(GameRules.teamDisplayName("  Riverside ", Team.A)).isEqualTo("Riverside")
         assertThat(GameRules.teamDisplayName("", Team.B)).isEqualTo("Team B")
         assertThat(GameRules.teamDisplayName("x".repeat(30), Team.A)).hasLength(18)
     }
@@ -31,7 +31,7 @@ class GameRulesTest {
     @Test
     fun `saved game from live state`() {
         val now = 1_795_795_200_000L
-        val state = GameState(teamAName = "  Lakers ", teamBName = "")
+        val state = GameState(teamAName = "  Riverside ", teamBName = "")
             .let { GameEngine.score(it, Team.A, 3, now - 754_000, autoStartTimer = true, eventId = "e1") }
         val game = SavedGameFactory.create(
             state = state,
@@ -40,7 +40,7 @@ class GameRulesTest {
             dateLabel = "Nov 27, 2026",
             category = DefaultCategories.fallback,
         )
-        assertThat(game.teamAName).isEqualTo("Lakers")
+        assertThat(game.teamAName).isEqualTo("Riverside")
         assertThat(game.teamBName).isEqualTo("Team B")
         assertThat(game.scoreA).isEqualTo(3)
         assertThat(game.duration).isEqualTo("12:34")

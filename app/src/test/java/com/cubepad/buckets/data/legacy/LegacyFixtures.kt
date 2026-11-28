@@ -6,11 +6,11 @@ package com.cubepad.buckets.data.legacy
  */
 object LegacyFixtures {
 
-    const val SETTINGS = """{"themeMode":"dark","hapticsEnabled":false,"soundEnabled":true,"vibrationEnabled":true,"autoStartTimerOnScore":false,"showLastScorerSummary":true,"showEditHints":false,"confirmDestructiveActions":true,"showScoreProgress":true,"showHistoryCategoryFilters":false,"teamAName":"Lakers ","teamBName":""}"""
+    const val SETTINGS = """{"themeMode":"dark","hapticsEnabled":false,"soundEnabled":true,"vibrationEnabled":true,"autoStartTimerOnScore":false,"showLastScorerSummary":true,"showEditHints":false,"confirmDestructiveActions":true,"showScoreProgress":true,"showHistoryCategoryFilters":false,"teamAName":"Riverside ","teamBName":""}"""
 
     /** Two current-format games plus one game with only the oldest optional fields. */
     const val HISTORY = """[
-      {"id":"1795795200000-a1b2c3d4e5f6a","date":"Nov 27, 2026","duration":"12:34","teamAName":"Lakers","teamBName":"Team B","scoreA":5,"scoreB":3,"categoryId":"summer-league","categoryName":"Summer League",
+      {"id":"1795795200000-a1b2c3d4e5f6a","date":"Nov 27, 2026","duration":"12:34","teamAName":"Riverside","teamBName":"Team B","scoreA":5,"scoreB":3,"categoryId":"summer-league","categoryName":"Summer League",
        "scoreLog":[
          {"id":"1795794500000-9f8e7d6c5b4a3","team":"A","points":2,"timestamp":"2026-11-27T15:48:20.000Z","elapsedSeconds":0},
          {"id":"1795794560000-0a1b2c3d4e5f6","team":"B","points":3,"timestamp":"2026-11-27T15:49:20.000Z","elapsedSeconds":60},

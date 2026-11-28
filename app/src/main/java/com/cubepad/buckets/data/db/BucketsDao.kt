@@ -93,6 +93,23 @@ abstract class BucketsDao {
 
     // endregion
 
+    /** Delete all data: every saved game (score logs cascade) and category (empty table = the defaults). */
+    @Transaction
+    open suspend fun deleteEverything() {
+        deleteAllGames()
+        deleteAllCategories()
+    }
+
+    /**
+     * Import from a backup file: [categories] replaces the category list (the caller merges it with the current
+     * one); games whose id already exists are skipped. Returns the number of games inserted.
+     */
+    @Transaction
+    open suspend fun importBackup(
+        categories: List<CategoryEntity>,
+        games: List<Pair<GameEntity, List<ScoreEventEntity>>>,
+    ): Int = importLegacy(categories, games)
+
     /** One-time import of the legacy AsyncStorage data. Returns the number of games inserted. */
     @Transaction
     open suspend fun importLegacy(

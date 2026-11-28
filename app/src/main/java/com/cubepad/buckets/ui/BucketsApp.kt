@@ -67,6 +67,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.cubepad.buckets.R
 import com.cubepad.buckets.ui.about.AboutRoute
+import com.cubepad.buckets.ui.about.LicensesScreen
 import com.cubepad.buckets.ui.adaptive.WidthClass
 import com.cubepad.buckets.ui.adaptive.rememberWindowWidthClass
 import com.cubepad.buckets.ui.categories.CategoriesRoute
@@ -288,10 +289,16 @@ private fun BucketsNavHost(navController: NavHostController) {
                 navController.popBackStack()
             }
         }
+        val openLicenses: () -> Unit = { navController.navigate(Screen.Licenses) { launchSingleTop = true } }
         composable<Screen.Settings> {
-            SettingsRoute(onBack = back, onOpenAbout = { navController.navigate(Screen.About) { launchSingleTop = true } })
+            SettingsRoute(
+                onBack = back,
+                onOpenAbout = { navController.navigate(Screen.About) { launchSingleTop = true } },
+                onOpenLicenses = openLicenses,
+            )
         }
-        composable<Screen.About> { AboutRoute(onBack = back) }
+        composable<Screen.About> { AboutRoute(onBack = back, onOpenLicenses = openLicenses) }
+        composable<Screen.Licenses> { LicensesScreen(onBack = back) }
     }
 }
 

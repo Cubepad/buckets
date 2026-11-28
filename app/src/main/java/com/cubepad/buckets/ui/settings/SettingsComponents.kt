@@ -63,6 +63,7 @@ fun SettingsPage(
     modifier: Modifier = Modifier,
     /** false = the content manages its own scrolling (list-detail panes). */
     scrollable: Boolean = true,
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -79,6 +80,7 @@ fun SettingsPage(
                 scrollBehavior = scrollBehavior,
             )
         },
+        snackbarHost = snackbarHost,
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(

@@ -22,7 +22,7 @@ class LegacyDataParserTest {
         assertThat(settings.showEditHints).isFalse()
         assertThat(settings.showHistoryCategoryFilters).isFalse()
         // Raw default names are kept as typed (the RN Team Names screen stored them untrimmed).
-        assertThat(settings.teamAName).isEqualTo("Lakers ")
+        assertThat(settings.teamAName).isEqualTo("Riverside ")
         assertThat(settings.teamBName).isEqualTo("")
     }
 
@@ -68,7 +68,7 @@ class LegacyDataParserTest {
         assertThat(first.createdAtEpochMs).isEqualTo(1_795_795_200_000L)
         assertThat(first.dateLabel).isEqualTo("Nov 27, 2026")
         assertThat(first.duration).isEqualTo("12:34")
-        assertThat(first.teamAName).isEqualTo("Lakers")
+        assertThat(first.teamAName).isEqualTo("Riverside")
         assertThat(first.scoreA).isEqualTo(5)
         assertThat(first.scoreB).isEqualTo(3)
         assertThat(first.categoryId).isEqualTo("summer-league")

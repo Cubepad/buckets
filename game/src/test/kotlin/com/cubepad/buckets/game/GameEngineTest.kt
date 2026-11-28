@@ -98,19 +98,19 @@ class GameEngineTest {
 
     @Test
     fun `new game resets scores log and clock but keeps team names`() {
-        val state = GameEngine.rename(GameState(), Team.A, "Lakers")
+        val state = GameEngine.rename(GameState(), Team.A, "Riverside")
             .score(Team.A, 3)
         val reset = GameEngine.newGame(state)
         assertThat(reset.scoreA).isEqualTo(0)
         assertThat(reset.log).isEmpty()
         assertThat(reset.clock).isEqualTo(GameClock.Reset)
-        assertThat(reset.teamAName).isEqualTo("Lakers")
+        assertThat(reset.teamAName).isEqualTo("Riverside")
     }
 
     @Test
     fun `rename trims, cuts to 18 chars and falls back on blank`() {
-        val renamed = GameEngine.rename(GameState(), Team.B, "  Golden State Warriors  ")
-        assertThat(renamed.teamBName).isEqualTo("Golden State Warri")
+        val renamed = GameEngine.rename(GameState(), Team.B, "  Hilltop Hoops Collective  ")
+        assertThat(renamed.teamBName).isEqualTo("Hilltop Hoops Coll")
         assertThat(GameEngine.rename(renamed, Team.B, "   ").teamBName).isEqualTo("Team B")
     }
 
@@ -124,9 +124,9 @@ class GameEngineTest {
 
     @Test
     fun `changing defaults never overwrites an in-game rename (B2)`() {
-        val state = GameEngine.rename(GameState.fresh("Team A", "Team B"), Team.A, "Lakers")
+        val state = GameEngine.rename(GameState.fresh("Team A", "Team B"), Team.A, "Riverside")
         val updated = GameEngine.applyDefaultNameChange(state, "Team A", "Team B", "Home", "Away")
-        assertThat(updated.teamAName).isEqualTo("Lakers")
+        assertThat(updated.teamAName).isEqualTo("Riverside")
         assertThat(updated.teamBName).isEqualTo("Away")
     }
 

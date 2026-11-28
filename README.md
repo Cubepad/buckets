@@ -4,8 +4,6 @@ A basketball scoreboard for Android: track scores live, keep the game clock, sav
 Version 2.0 is a fully native rewrite (Kotlin + Jetpack Compose + Material 3 Expressive) of the original React Native app.
 It installs as an update over 1.x, and existing saved games, categories and settings are migrated automatically.
 
-![Buckets app screenshots](legacy-rn/assets/images/buckets-screenshots.png)
-
 ## Features
 
 - **Live scoring:** large +1 / +2 / +3 buttons per team, unlimited undo, an animated score and a lead indicator.
@@ -14,7 +12,10 @@ It installs as an update over 1.x, and existing saved games, categories and sett
 - **History:** saved games with the full score log, filtering by category, re-categorizing and deleting.
 - **Categories:** Pickup Games, Tournaments, 1v1 Battles, League, plus your own.
 - **Team names:** per-game renames and default names.
-- **Settings:** theme (system / light / dark), haptics, vibration, gameplay toggles, and data reset.
+- **Settings:** theme (system / light / dark), colour theme, haptics, vibration, gameplay toggles.
+- **Your data, on your phone:** export games to a file and import them back, delete all data in one step.
+- **Private by design:** no accounts, no analytics, no ads, no internet permission. See the
+  [privacy policy](docs/privacy-policy.md).
 - **Adaptive layouts:** bottom bar on phones; on tablets, foldables and in landscape, an expandable navigation rail and multi-column layouts.
 - **Accessibility:** TalkBack labels on every control, a spoken score, 48dp+ touch targets, and font scaling up to 200%.
 
@@ -43,7 +44,9 @@ app/                     Android app
       db/                Room database, entities, DAO
       game/              GameRepository, CategoryRepository, ActiveGameRepository
       settings/          AppSettings + SettingsRepository (DataStore)
+      backup/            export / import of games to a user-chosen file
       legacy/            one-time import of the React Native AsyncStorage data
+      DataEraser.kt      Settings > Delete all data
     di/                  Hilt modules
     ui/
       theme/             Expressive theme, colors, type, team palettes
@@ -53,9 +56,11 @@ app/                     Android app
       feedback/          haptics / vibration
   src/test/              unit, Robolectric, migration and Compose UI flow tests
 game/                    pure-Kotlin game rules (scoring, undo, clock, categories) + tests
-legacy-rn/               the previous React Native app, kept for reference
-MIGRATION_PLAN.md        audit of the RN app and migration decisions
+docs/                    GitHub Pages site: privacy policy
+MIGRATION_PLAN.md        audit of the RN app and migration decisions (the RN code itself was removed)
 CHANGES.md               behaviour differences from the RN version
+COMPLIANCE_AUDIT.md      Google Play privacy / policy audit
+PLAY_RELEASE_CHECKLIST.md  Data Safety answers, permissions and Play Console steps
 ```
 
 ## Building
@@ -67,6 +72,7 @@ Requirements: Android Studio (latest stable) with Android SDK 37.1. The Gradle w
 ./gradlew :game:test :app:testDebugUnitTest   # all tests (no device needed)
 ./gradlew :app:lintDebug              # lint
 ./gradlew :app:assembleRelease        # release APK (R8-minified)
+./gradlew :app:bundleRelease          # release App Bundle (AAB) for Google Play
 ```
 
 ### Release signing
@@ -80,7 +86,19 @@ Copy `keystore.properties.example` and fill it in. **Use the same keystore the 1
 
 On the first launch of 2.0, the app reads the React Native AsyncStorage database (`RKStorage`) and imports
 `@buckets/history`, `@buckets/categories` and `@buckets/app-settings` into Room and DataStore. It runs once and
-never crashes on missing or malformed data. The old database is left untouched. See `MIGRATION_PLAN.md` §4 and §7.
+never crashes on missing or malformed data. The old database is left in place until the user chooses
+*Delete all data*, and it is never transferred to a new phone. See `MIGRATION_PLAN.md` §4 and §7.
+
+## License
+
+The source code is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may use, copy and
+modify it for non-commercial purposes only. Commercial use needs written permission. The Buckets name and logo
+are not licensed. Bundled fonts (Space Grotesk, DM Sans) are under the SIL Open Font License 1.1, and the libraries
+under their own licenses (listed in the app under *About > Open-source licenses*).
+
+Contact: PRIVACY_CONTACT_EMAIL
+
+Buckets is an independent app, not affiliated with or endorsed by any professional league or team.
 
 ---
-Copyright © 2026 David Olaniyan. All rights reserved.
+Copyright © 2026 David Olaniyan.

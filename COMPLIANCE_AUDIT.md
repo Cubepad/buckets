@@ -1,5 +1,9 @@
 # Buckets: Google Play privacy and policy compliance audit (Phase 1)
 
+> **Status:** this is the Phase 1 snapshot, taken before any compliance changes. Phase 2 (done) removed `legacy-rn/`,
+> turned off cloud backup, added export/import, Delete all data, a privacy policy, a licenses screen, a contact
+> placeholder, the disclaimer and `LICENSE`. The current answers are in `PLAY_RELEASE_CHECKLIST.md`.
+
 Audited: 2026-11-28, branch `native-rewrite` (native Kotlin/Compose app, `com.cubepad.buckets` 2.0.0, versionCode 2).
 Scope: the Android app that ships (`:app` + `:game`). The old React Native code in `legacy-rn/` is **not built or
 shipped**; it is covered separately where relevant.

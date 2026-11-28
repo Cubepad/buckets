@@ -22,6 +22,7 @@ sealed interface Screen {
     @Serializable data object Categories : Screen
     @Serializable data object Settings : Screen
     @Serializable data object About : Screen
+    @Serializable data object Licenses : Screen
 }
 
 /** The three bottom tabs of the RN `NativeTabs`. */
