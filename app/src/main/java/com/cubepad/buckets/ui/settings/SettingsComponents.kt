@@ -61,6 +61,8 @@ fun SettingsPage(
     subtitle: String?,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** false = the content manages its own scrolling (list-detail panes). */
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -81,10 +83,10 @@ fun SettingsPage(
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 1040.dp)
+                    .widthIn(max = 1200.dp)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
+                    .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier.fillMaxSize())
+                    .padding(start = 16.dp, end = 16.dp, bottom = if (scrollable) 32.dp else 0.dp),
                 content = content,
             )
         }

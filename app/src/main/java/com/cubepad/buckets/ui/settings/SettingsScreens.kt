@@ -4,7 +4,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.cubepad.buckets.ui.about.AboutContent
+import com.cubepad.buckets.ui.adaptive.WidthClass
+import com.cubepad.buckets.ui.adaptive.rememberWindowWidthClass
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -113,49 +125,39 @@ fun SettingsScreen(
 ) {
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
+    // Tablets / desktop: list-detail with a section sidebar. Phones: one scrolling page.
+    val listDetail = rememberWindowWidthClass() >= WidthClass.Expanded
 
-    SettingsPage(title = stringResource(R.string.settings_title), subtitle = stringResource(R.string.settings_subtitle), onBack = onBack) {
+    SettingsPage(
+        title = stringResource(R.string.settings_title),
+        subtitle = stringResource(R.string.settings_subtitle),
+        onBack = onBack,
+        scrollable = !listDetail,
+    ) {
         if (settings == null) {
             Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
             return@SettingsPage
         }
         val confirm = settings.confirmDestructiveActions
-        val appearance: @Composable () -> Unit = { AppearanceSection(settings, onUpdate) }
-        val teams: @Composable () -> Unit = { TeamsSection(settings, onUpdate) }
-        val gameplay: @Composable () -> Unit = { GameplaySection(settings, onUpdate) }
-        val feedback: @Composable () -> Unit = { FeedbackSection(settings, onUpdate) }
-        val data: @Composable () -> Unit = {
-            DataSection(
-                onResetSettings = { if (confirm) confirmReset = true else onResetSettings() },
-                onClearHistory = { if (confirm) confirmClear = true else onClearHistory() },
-            )
-        }
-        val about: @Composable () -> Unit = { AboutSection(onOpenAbout) }
-
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth >= 760.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        appearance()
-                        teams()
-                        feedback()
-                    }
-                    Column(Modifier.weight(1f)) {
-                        gameplay()
-                        data()
-                        about()
-                    }
-                }
-            } else {
-                Column {
-                    appearance()
-                    teams()
-                    gameplay()
-                    feedback()
-                    data()
-                    about()
-                }
+        val section: @Composable (SettingsSection) -> Unit = { which ->
+            when (which) {
+                SettingsSection.Appearance -> AppearanceSection(settings, onUpdate)
+                SettingsSection.Teams -> TeamsSection(settings, onUpdate)
+                SettingsSection.Gameplay -> GameplaySection(settings, onUpdate)
+                SettingsSection.Feedback -> FeedbackSection(settings, onUpdate)
+                SettingsSection.Data -> DataSection(
+                    onResetSettings = { if (confirm) confirmReset = true else onResetSettings() },
+                    onClearHistory = { if (confirm) confirmClear = true else onClearHistory() },
+                )
+                // The detail pane has room for the whole About page; phones link to it.
+                SettingsSection.About -> if (listDetail) AboutContent() else AboutSection(onOpenAbout)
             }
+        }
+
+        if (listDetail) {
+            SettingsListDetail(section)
+        } else {
+            Column { SettingsSection.entries.forEach { section(it) } }
         }
     }
 
@@ -186,6 +188,67 @@ fun SettingsScreen(
         )
     }
 }
+
+// region List-detail (tablets)
+
+private enum class SettingsSection(val title: Int, val icon: ImageVector) {
+    Appearance(R.string.section_appearance, Icons.Outlined.Palette),
+    Teams(R.string.section_teams, Icons.Outlined.Groups),
+    Gameplay(R.string.section_gameplay, Icons.Outlined.SportsBasketball),
+    Feedback(R.string.section_feedback, Icons.Outlined.Vibration),
+    Data(R.string.section_data, Icons.Outlined.RestartAlt),
+    About(R.string.section_about, Icons.Outlined.Info),
+}
+
+/**
+ * Sidebar of sections (Material navigation drawer items) on the start side; the selected section on the end side,
+ * cross-fading and sliding up when the selection changes.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingsListDetail(section: @Composable (SettingsSection) -> Unit) {
+    val feedback = LocalFeedback.current
+    var selected by rememberSaveable { mutableStateOf(SettingsSection.Appearance) }
+    val motion = MaterialTheme.motionScheme
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Column(
+            Modifier
+                .width(300.dp)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState())
+                .padding(top = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            SettingsSection.entries.forEach { entry ->
+                NavigationDrawerItem(
+                    label = { Text(stringResource(entry.title), style = MaterialTheme.typography.titleMedium) },
+                    icon = { Icon(entry.icon, contentDescription = null) },
+                    selected = entry == selected,
+                    onClick = {
+                        if (entry != selected) feedback.perform(FeedbackKind.Selection)
+                        selected = entry
+                    },
+                    modifier = Modifier.heightIn(min = 56.dp),
+                )
+            }
+        }
+        AnimatedContent(
+            targetState = selected,
+            transitionSpec = {
+                (fadeIn(motion.defaultEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it / 12 })
+                    .togetherWith(fadeOut(motion.fastEffectsSpec()))
+            },
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            label = "settingsSection",
+        ) { which ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+                section(which)
+            }
+        }
+    }
+}
+
+// endregion
 
 // region Sections
 
@@ -380,7 +443,7 @@ private fun TeamsSection(settings: AppSettings, onUpdate: ((AppSettings) -> AppS
 }
 
 private data class Toggle(
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val icon: ImageVector,
     val title: Int,
     val summary: Int,
     val checked: Boolean,

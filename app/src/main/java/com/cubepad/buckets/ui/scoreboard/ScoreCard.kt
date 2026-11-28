@@ -3,7 +3,14 @@ package com.cubepad.buckets.ui.scoreboard
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.wrapContentSize
+import kotlinx.coroutines.launch
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -85,10 +92,26 @@ fun TeamPanel(
     val palette = team.palette
     var lastScore by remember { mutableIntStateOf(score) }
     var flashing by remember { mutableStateOf(false) }
+    // "+N" bubble that floats up out of the panel, and a springy bump of the whole panel, on every basket.
+    var bubblePoints by remember { mutableIntStateOf(0) }
+    val bubble = remember { Animatable(1f) }
+    val bump = remember { Animatable(1f) }
     LaunchedEffect(score) {
         if (score != lastScore) {
+            val delta = score - lastScore
             lastScore = score
             flashing = true
+            if (delta > 0) {
+                bubblePoints = delta
+                launch {
+                    bubble.snapTo(0f)
+                    bubble.animateTo(1f, tween(durationMillis = 750, easing = LinearOutSlowInEasing))
+                }
+                launch {
+                    bump.snapTo(1.04f)
+                    bump.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+                }
+            }
             delay(600)
             flashing = false
         }
@@ -100,7 +123,10 @@ fun TeamPanel(
     )
 
     Surface(
-        modifier = modifier,
+        modifier = modifier.graphicsLayer {
+            scaleX = bump.value
+            scaleY = bump.value
+        },
         shape = MaterialTheme.shapes.extraLarge,
         color = palette.container,
         contentColor = palette.onContainer,
@@ -118,6 +144,24 @@ fun TeamPanel(
                     ScoreButton(team, name, points, buttonHeight) { onScore(points) }
                 }
             }
+        }
+        if (bubble.value < 1f && bubblePoints > 0) {
+            Text(
+                text = "+$bubblePoints",
+                style = MaterialTheme.typography.headlineLargeEmphasized,
+                color = palette.onContainer,
+                modifier = Modifier
+                    .wrapContentSize(Alignment.Center)
+                    .clearAndSetSemantics { }
+                    .graphicsLayer {
+                        val p = bubble.value
+                        translationY = -p * 220f
+                        alpha = 1f - p
+                        val s = 0.8f + 0.6f * p
+                        scaleX = s
+                        scaleY = s
+                    },
+            )
         }
     }
 }

@@ -5,9 +5,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /*
- * "Buckets" brand scheme (the default colour theme). Generated with material-color-utilities' Fidelity scheme from
- * the logo's blue (#2F6BF5), so the primary colour stays as vivid as the logo instead of being muted. The generated
- * tertiary is a basketball orange, which Team B uses. The other option is "Wallpaper" (Material You dynamic colour).
+ * "Buckets" colour theme, built only from the colours in the logo (material-color-utilities, Fidelity variant):
+ * - primary   = the logo's vivid blue ring (#2F6BF5)
+ * - secondary = a muted version of the logo's royal blue (hue 278)
+ * - tertiary  = the logo's deep navy segments (#08088F, hue 283); its container is that navy (#0E10A0)
+ * - neutrals  = tinted with the logo blue
+ * Team A uses the blue, Team B the navy, mirroring the logo's own contrast. The other option is "Wallpaper"
+ * (Material You dynamic colour).
  */
 
 val BucketsLightColors = lightColorScheme(
@@ -16,37 +20,37 @@ val BucketsLightColors = lightColorScheme(
     primaryContainer = Color(0xFF2F6BF5),
     onPrimaryContainer = Color(0xFFFFFCFF),
     inversePrimary = Color(0xFFB4C5FF),
-    secondary = Color(0xFF495C96),
+    secondary = Color(0xFF545C88),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFA9BCFD),
-    onSecondaryContainer = Color(0xFF374A83),
-    tertiary = Color(0xFF9F3E00),
+    secondaryContainer = Color(0xFFC5CCFF),
+    onSecondaryContainer = Color(0xFF4E5581),
+    tertiary = Color(0xFF474ECD),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFC74F00),
-    onTertiaryContainer = Color(0xFFFFFCFF),
+    tertiaryContainer = Color(0xFF0E10A0),
+    onTertiaryContainer = Color(0xFFE0E0FF),
     background = Color(0xFFFAF8FF),
     onBackground = Color(0xFF191B23),
     surface = Color(0xFFFAF8FF),
     onSurface = Color(0xFF191B23),
-    surfaceVariant = Color(0xFFDFE1F4),
-    onSurfaceVariant = Color(0xFF434655),
+    surfaceVariant = Color(0xFFDEE1F6),
+    onSurfaceVariant = Color(0xFF424656),
     surfaceTint = Color(0xFF0053DB),
-    inverseSurface = Color(0xFF2E3039),
-    inverseOnSurface = Color(0xFFF0F0FC),
+    inverseSurface = Color(0xFF2E3038),
+    inverseOnSurface = Color(0xFFF0F0FA),
     error = Color(0xFFBA1A1A),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF93000A),
-    outline = Color(0xFF737686),
-    outlineVariant = Color(0xFFC3C6D7),
+    outline = Color(0xFF727688),
+    outlineVariant = Color(0xFFC2C6D9),
     scrim = Color(0xFF000000),
     surfaceBright = Color(0xFFFAF8FF),
-    surfaceDim = Color(0xFFD9D9E5),
+    surfaceDim = Color(0xFFD9D9E3),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF3F3FF),
-    surfaceContainer = Color(0xFFEDEDF9),
-    surfaceContainerHigh = Color(0xFFE7E7F3),
-    surfaceContainerHighest = Color(0xFFE1E2ED),
+    surfaceContainerLow = Color(0xFFF3F3FD),
+    surfaceContainer = Color(0xFFEDEDF7),
+    surfaceContainerHigh = Color(0xFFE7E7F2),
+    surfaceContainerHighest = Color(0xFFE2E2EC),
 )
 
 val BucketsDarkColors = darkColorScheme(
@@ -55,38 +59,38 @@ val BucketsDarkColors = darkColorScheme(
     primaryContainer = Color(0xFF2F6BF5),
     onPrimaryContainer = Color(0xFFFFFCFF),
     inversePrimary = Color(0xFF0053DB),
-    secondary = Color(0xFFB4C5FF),
-    onSecondary = Color(0xFF172D65),
-    secondaryContainer = Color(0xFF30447D),
-    onSecondaryContainer = Color(0xFFA0B3F3),
-    tertiary = Color(0xFFFFB595),
-    onTertiary = Color(0xFF571E00),
-    tertiaryContainer = Color(0xFFC74F00),
-    onTertiaryContainer = Color(0xFFFFFCFF),
-    background = Color(0xFF11131B),
-    onBackground = Color(0xFFE1E2ED),
-    surface = Color(0xFF11131B),
-    onSurface = Color(0xFFE1E2ED),
-    surfaceVariant = Color(0xFF434655),
-    onSurfaceVariant = Color(0xFFC3C6D7),
+    secondary = Color(0xFFBCC4F6),
+    onSecondary = Color(0xFF262D56),
+    secondaryContainer = Color(0xFF3F4671),
+    onSecondaryContainer = Color(0xFFAEB6E7),
+    tertiary = Color(0xFFBFC2FF),
+    onTertiary = Color(0xFF0E10A0),
+    tertiaryContainer = Color(0xFF1F24A9),
+    onTertiaryContainer = Color(0xFFE0E0FF),
+    background = Color(0xFF11131A),
+    onBackground = Color(0xFFE2E2EC),
+    surface = Color(0xFF11131A),
+    onSurface = Color(0xFFE2E2EC),
+    surfaceVariant = Color(0xFF424656),
+    onSurfaceVariant = Color(0xFFC2C6D9),
     surfaceTint = Color(0xFFB4C5FF),
-    inverseSurface = Color(0xFFE1E2ED),
-    inverseOnSurface = Color(0xFF2E3039),
+    inverseSurface = Color(0xFFE2E2EC),
+    inverseOnSurface = Color(0xFF2E3038),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    outline = Color(0xFF8D90A1),
-    outlineVariant = Color(0xFF434655),
+    outline = Color(0xFF8C90A2),
+    outlineVariant = Color(0xFF424656),
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFF373942),
-    surfaceDim = Color(0xFF11131B),
-    surfaceContainerLowest = Color(0xFF0C0E16),
+    surfaceBright = Color(0xFF373941),
+    surfaceDim = Color(0xFF11131A),
+    surfaceContainerLowest = Color(0xFF0C0E15),
     surfaceContainerLow = Color(0xFF191B23),
-    surfaceContainer = Color(0xFF1D1F28),
-    surfaceContainerHigh = Color(0xFF282A32),
-    surfaceContainerHighest = Color(0xFF32343D),
+    surfaceContainer = Color(0xFF1D1F27),
+    surfaceContainerHigh = Color(0xFF282A31),
+    surfaceContainerHighest = Color(0xFF33343C),
 )
 
-/** Swatch colours for the colour-theme picker (logo blue / navy / basketball orange). */
-val BucketsSwatch = listOf(Color(0xFF2F6BF5), Color(0xFF11131B), Color(0xFFC74F00))
+/** Swatch colours for the colour-theme picker: logo blue / logo navy / light blue. */
+val BucketsSwatch = listOf(Color(0xFF2F6BF5), Color(0xFF0E10A0), Color(0xFFB4C5FF))

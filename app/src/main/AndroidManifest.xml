@@ -32,6 +32,7 @@
         tools:targetApi="33">
         <activity
             android:name=".MainActivity"
+            android:configChanges="uiMode"
             android:exported="true"
             android:theme="@style/Theme.Buckets.Splash"
             android:windowSoftInputMode="adjustResize">

@@ -75,9 +75,7 @@
     <string name="no_games">No games saved yet.</string>
     <string name="delete_game_title">Delete game?</string>
     <string name="delete_game_text">This removes %1$s vs %2$s from your history.</string>
-    <string name="duration_label">Duration: %1$s</string>
     <string name="history_card_description">%1$s. %2$s %3$d, %4$s %5$d. Duration %6$s. %7$s</string>
-    <string name="change_category">Change category, current: %1$s</string>
     <string name="game_log_title">Game log</string>
     <string name="game_log_subtitle">%1$s vs %2$s</string>
     <string name="select_game_hint">Select a game to see its log</string>
@@ -91,6 +89,11 @@
         <item quantity="other">%d categories</item>
     </plurals>
     <string name="add_category">Add category</string>
+    <string name="more_options_for">More options for %1$s</string>
+    <plurals name="category_game_count">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
     <string name="rename">Rename</string>
     <string name="no_categories">No categories available.</string>
     <string name="new_category_title">New category</string>

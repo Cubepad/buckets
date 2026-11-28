@@ -1,6 +1,15 @@
 package com.cubepad.buckets.ui.about
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -17,16 +26,13 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -60,7 +66,7 @@ fun AboutScreen(versionName: String, onBack: (() -> Unit)?) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth >= 760.dp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Column(Modifier.weight(1f).padding(top = 8.dp)) { AboutHero(versionName) }
+                    Column(Modifier.weight(1f).padding(top = 32.dp)) { AboutHero(versionName) }
                     Column(Modifier.weight(1f)) { AboutDetails() }
                 }
             } else {
@@ -73,36 +79,83 @@ fun AboutScreen(versionName: String, onBack: (() -> Unit)?) {
     }
 }
 
-/** Logo in an expressive shape on a primary-container hero card, with the app name, tagline and version. */
+/** Hero and details stacked, without a page around them: the About pane of the Settings list-detail layout. */
+@Composable
+fun AboutContent(versionName: String = BuildConfig.VERSION_NAME) {
+    Column {
+        AboutHero(versionName)
+        AboutDetails()
+    }
+}
+
+/**
+ * The logo on its own (it has a transparent background) over a soft glow in the theme's primary colour, with the
+ * app name, tagline and version. The logo spins and springs in when the page opens; the text rises in after it.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AboutHero(versionName: String) {
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.fillMaxWidth(),
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        appear.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+    }
+    val glow = MaterialTheme.colorScheme.primary
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            Modifier.padding(horizontal = 24.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Box(
+            Modifier
+                .size(220.dp)
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            0f to glow.copy(alpha = 0.32f),
+                            0.55f to glow.copy(alpha = 0.10f),
+                            1f to Color.Transparent,
+                        ),
+                        alpha = appear.value.coerceIn(0f, 1f),
+                    )
+                },
+            contentAlignment = Alignment.Center,
         ) {
             Image(
                 painter = painterResource(R.drawable.about_logo),
                 contentDescription = null,
-                modifier = Modifier.size(144.dp).clip(MaterialShapes.Cookie9Sided.toShape()),
+                modifier = Modifier
+                    .size(176.dp)
+                    .graphicsLayer {
+                        val p = appear.value
+                        scaleX = 0.6f + 0.4f * p
+                        scaleY = 0.6f + 0.4f * p
+                        rotationZ = -120f * (1f - p)
+                        alpha = p.coerceIn(0f, 1f)
+                    },
             )
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmallEmphasized)
+        }
+        Column(
+            Modifier.graphicsLayer {
+                val p = appear.value.coerceIn(0f, 1f)
+                alpha = p
+                translationY = (1f - p) * 48f
+            },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displayMediumEmphasized)
             Text(
                 stringResource(R.string.about_tagline),
                 style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 24.dp),
             )
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(top = 4.dp),
             ) {
                 Text(
                     stringResource(R.string.about_version, versionName),
