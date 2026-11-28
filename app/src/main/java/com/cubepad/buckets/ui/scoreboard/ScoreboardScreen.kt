@@ -4,13 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -35,18 +34,22 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -138,7 +141,7 @@ fun ScoreboardScreen(
             return@Scaffold
         }
 
-        val panel: @Composable (Team, Modifier, Boolean) -> Unit = { team, modifier, compactButtons ->
+        val panel: @Composable (Team, Modifier, Dp, Boolean) -> Unit = { team, modifier, buttonHeight, spread ->
             TeamPanel(
                 team = team,
                 name = state.teamName(team),
@@ -146,9 +149,17 @@ fun ScoreboardScreen(
                 showEditHint = state.showEditHints,
                 onRename = { renaming = team },
                 onScore = { points -> onScore(team, points) },
-                buttonHeight = if (compactButtons) ButtonDefaults.MinHeight else ButtonDefaults.MediumContainerHeight,
+                buttonHeight = buttonHeight,
+                spreadContent = spread,
                 modifier = modifier,
             )
+        }
+        // A full-height team panel that still scrolls if the window is too short for its content.
+        val fullHeightPanel: @Composable (Team, Modifier, Dp) -> Unit = { team, modifier, buttonHeight ->
+            BoxWithConstraints(modifier.fillMaxHeight()) {
+                val height = maxHeight
+                panel(team, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = height), buttonHeight, true)
+            }
         }
         val details: @Composable () -> Unit = {
             if (state.showScoreProgress) {
@@ -179,36 +190,63 @@ fun ScoreboardScreen(
                 .consumeWindowInsets(padding),
         ) {
             val sideBySide = maxWidth >= 600.dp && maxWidth > maxHeight
+            val wideEnoughForLargeButtons = maxWidth >= 600.dp
             if (sideBySide) {
-                val compactButtons = maxHeight < 480.dp
+                // Short landscape phones get compact buttons; tall tablets in landscape get large ones.
+                val buttonHeight = when {
+                    maxHeight < 480.dp -> ButtonDefaults.MinHeight
+                    maxHeight >= 600.dp -> ButtonDefaults.LargeContainerHeight
+                    else -> ButtonDefaults.MediumContainerHeight
+                }
                 Row(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    panel(Team.A, Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), compactButtons)
+                    fullHeightPanel(Team.A, Modifier.weight(1f), buttonHeight)
                     Column(
-                        Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                     ) { details() }
-                    panel(Team.B, Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), compactButtons)
+                    fullHeightPanel(Team.B, Modifier.weight(1f), buttonHeight)
                 }
             } else {
+                // Portrait: everything fits on one screen. The details (lead bar, game log, clock card) are measured
+                // and the team panels take exactly the remaining height, spreading their content. If the window is too
+                // short (small phones, 200% font) the panels fall back to their natural size and the page scrolls.
+                val density = LocalDensity.current
+                var detailsHeightPx by remember { mutableIntStateOf(0) }
+                val detailsHeight = with(density) { detailsHeightPx.toDp() }
+                val gap = 12.dp
+                val topPadding = 8.dp
+                val bottomPadding = 16.dp
+                val panelMinHeight = (maxHeight - topPadding - bottomPadding - gap - detailsHeight).coerceAtLeast(0.dp)
+                // Phones: 48dp buttons so the whole scoreboard fits; tablets in portrait: large buttons.
+                val buttonHeight = if (wideEnoughForLargeButtons) ButtonDefaults.LargeContainerHeight else 48.dp
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(
-                        Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        Modifier
+                            .widthIn(max = 720.dp)
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = topPadding, bottom = bottomPadding),
+                        verticalArrangement = Arrangement.spacedBy(gap),
                     ) {
+                        // No intrinsic height here: the auto-sizing score text under-reports its intrinsic height,
+                        // which clipped the +3 buttons. A shared min height keeps both panels the same size.
                         Row(
-                            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(gap),
+                            verticalAlignment = Alignment.Top,
                         ) {
-                            panel(Team.A, Modifier.weight(1f).fillMaxHeight(), false)
-                            panel(Team.B, Modifier.weight(1f).fillMaxHeight(), false)
+                            panel(Team.A, Modifier.weight(1f).heightIn(min = panelMinHeight), buttonHeight, true)
+                            panel(Team.B, Modifier.weight(1f).heightIn(min = panelMinHeight), buttonHeight, true)
                         }
-                        details()
+                        Column(
+                            Modifier.onSizeChanged { detailsHeightPx = it.height },
+                            verticalArrangement = Arrangement.spacedBy(gap),
+                        ) { details() }
                     }
                 }
             }

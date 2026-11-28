@@ -15,6 +15,8 @@ enum class ThemeMode(val storageValue: String) {
 /** All user settings (`AppSettings` in the RN app). Same names, defaults and meaning. */
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.System,
+    /** Colour theme: false = Buckets brand colours (default), true = Material You colours from the wallpaper. New in 2.0. */
+    val useDynamicColor: Boolean = false,
     val hapticsEnabled: Boolean = true,
     /** Kept for data compatibility only. The RN app had no UI for it and no sounds (B9). */
     val soundEnabled: Boolean = true,

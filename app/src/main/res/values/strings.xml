@@ -21,6 +21,8 @@
     <string name="tab_categories">Categories</string>
     <string name="nav_expand">Expand navigation</string>
     <string name="nav_collapse">Collapse navigation</string>
+    <string name="nav_expanded">Expanded</string>
+    <string name="nav_collapsed">Collapsed</string>
 
     <!-- Scoreboard -->
     <string name="scoreboard_title">Scoreboard</string>
@@ -78,6 +80,7 @@
     <string name="change_category">Change category, current: %1$s</string>
     <string name="game_log_title">Game log</string>
     <string name="game_log_subtitle">%1$s vs %2$s</string>
+    <string name="select_game_hint">Select a game to see its log</string>
     <string name="no_score_events">No score events for this game.</string>
     <string name="log_entry_description">%1$s +%2$d at %3$s</string>
 
@@ -100,18 +103,20 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_teams_title">Team Names</string>
-    <string name="settings_teams_desc">Set default names for Team A and Team B</string>
-    <string name="settings_haptics_title">Vibration &amp; Haptics</string>
-    <string name="settings_haptics_desc">Control feedback on score and end game</string>
-    <string name="settings_appearance_title">Appearance</string>
-    <string name="settings_appearance_desc">Switch between system, light and dark themes</string>
-    <string name="settings_gameplay_title">Gameplay</string>
-    <string name="settings_gameplay_desc">Timer and score defaults for match flow</string>
-    <string name="settings_data_title">Data &amp; Reset</string>
-    <string name="settings_data_desc">Reset history or restore default app settings</string>
-    <string name="settings_about_title">About</string>
-    <string name="settings_about_desc">App version and feedback</string>
+    <string name="settings_subtitle">Make Buckets yours</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_teams">Teams</string>
+    <string name="section_gameplay">Gameplay</string>
+    <string name="section_feedback">Vibration &amp; haptics</string>
+    <string name="section_data">Data &amp; reset</string>
+    <string name="section_about">About</string>
+    <string name="colour_theme">Colour theme</string>
+    <string name="colour_buckets">Buckets</string>
+    <string name="colour_wallpaper">Wallpaper</string>
+    <string name="colour_theme_hint">Wallpaper uses your device’s Material You colours.</string>
+    <string name="default_names">Default team names</string>
+    <string name="default_names_desc">Used for every new game. You can still rename a team during a game.</string>
+    <string name="about_buckets">About Buckets</string>
 
     <string name="reset_names">Reset names</string>
 
@@ -151,6 +156,9 @@
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_developer">Developer</string>
+    <string name="about_developer_role">Design &amp; development</string>
+    <string name="about_links">Links</string>
+    <string name="about_tagline">A basketball scoreboard for pickup games, tournaments and everything in between.</string>
     <string name="about_developer_name" translatable="false">David Olaniyan</string>
     <string name="about_website">Website</string>
     <string name="about_website_value" translatable="false">davidolaniyan.com</string>

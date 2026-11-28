@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -187,6 +189,11 @@ private fun GameActions(canUndo: Boolean, onUndo: () -> Unit, onSave: () -> Unit
         feedback.perform(FeedbackKind.Medium)
         onNewGame()
     }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    // Narrow rows (phones, the middle column on tablets): tighter padding and label-only buttons, so full labels fit.
+    val narrow = maxWidth < 380.dp
+    val padding = if (narrow) PaddingValues(horizontal = 12.dp, vertical = 8.dp) else ButtonDefaults.ContentPadding
+    val showIcons = !narrow
     ButtonGroup(
         overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState = menuState) },
         modifier = Modifier.fillMaxWidth(),
@@ -200,9 +207,10 @@ private fun GameActions(canUndo: Boolean, onUndo: () -> Unit, onSave: () -> Unit
                     onClick = undo,
                     enabled = canUndo,
                     shapes = ButtonDefaults.shapes(),
+                    contentPadding = padding,
                     interactionSource = interaction,
                     modifier = Modifier.weight(1f).animateWidth(interaction).heightIn(min = 48.dp),
-                ) { ButtonContent(Icons.AutoMirrored.Filled.Undo, undoLabel) }
+                ) { ButtonContent(Icons.AutoMirrored.Filled.Undo.takeIf { showIcons }, undoLabel) }
             },
             menuContent = { state ->
                 MenuItem(undoLabel, Icons.AutoMirrored.Filled.Undo, enabled = canUndo) {
@@ -217,9 +225,10 @@ private fun GameActions(canUndo: Boolean, onUndo: () -> Unit, onSave: () -> Unit
                 FilledTonalButton(
                     onClick = save,
                     shapes = ButtonDefaults.shapes(),
+                    contentPadding = padding,
                     interactionSource = interaction,
                     modifier = Modifier.weight(1f).animateWidth(interaction).heightIn(min = 48.dp),
-                ) { ButtonContent(Icons.Filled.Save, saveLabel) }
+                ) { ButtonContent(Icons.Filled.Save.takeIf { showIcons }, saveLabel) }
             },
             menuContent = { state ->
                 MenuItem(saveLabel, Icons.Filled.Save) {
@@ -234,9 +243,10 @@ private fun GameActions(canUndo: Boolean, onUndo: () -> Unit, onSave: () -> Unit
                 Button(
                     onClick = newGame,
                     shapes = ButtonDefaults.shapes(),
+                    contentPadding = padding,
                     interactionSource = interaction,
                     modifier = Modifier.weight(1f).animateWidth(interaction).heightIn(min = 48.dp),
-                ) { ButtonContent(Icons.Filled.Refresh, newGameLabel) }
+                ) { ButtonContent(Icons.Filled.Refresh.takeIf { showIcons }, newGameLabel) }
             },
             menuContent = { state ->
                 MenuItem(newGameLabel, Icons.Filled.Refresh) {
@@ -246,13 +256,16 @@ private fun GameActions(canUndo: Boolean, onUndo: () -> Unit, onSave: () -> Unit
             },
         )
     }
+    }
 }
 
 @Composable
-private fun ButtonContent(icon: ImageVector, label: String) {
-    Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-    Text(text = label, maxLines = 1)
+private fun ButtonContent(icon: ImageVector?, label: String) {
+    if (icon != null) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+    }
+    Text(text = label, maxLines = 1, softWrap = false)
 }
 
 @Composable

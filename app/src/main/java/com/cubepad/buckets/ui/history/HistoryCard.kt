@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -75,6 +76,7 @@ fun HistoryCard(
     onChangeCategory: (String) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
 ) {
     val description = stringResource(
         R.string.history_card_description,
@@ -90,7 +92,9 @@ fun HistoryCard(
         onClick = onOpenLog,
         modifier = modifier.fillMaxWidth().semantics { contentDescription = description },
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        ),
     ) {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -191,8 +195,23 @@ fun GameLogSheet(game: SavedGame, onDismiss: () -> Unit) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.padding(horizontal = 24.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        GameLogContent(
+            game = game,
+            onClose = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } },
+        )
+    }
+}
+
+/**
+ * Score log of one game, newest first: Team A on the start side, Team B on the end side. Shown in a bottom sheet on
+ * phones and in the detail pane next to the list on wide windows ([onClose] null = no Close button).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun GameLogContent(game: SavedGame, onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
+    run {
+        Column(modifier.padding(horizontal = 24.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.game_log_title), style = MaterialTheme.typography.headlineSmallEmphasized)
                     Text(
@@ -201,8 +220,8 @@ fun GameLogSheet(game: SavedGame, onDismiss: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }) {
-                    Text(stringResource(R.string.close))
+                if (onClose != null) {
+                    TextButton(onClick = onClose) { Text(stringResource(R.string.close)) }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp)) {

@@ -79,6 +79,8 @@ fun TeamPanel(
     onScore: (Int) -> Unit,
     modifier: Modifier = Modifier,
     buttonHeight: Dp = ButtonDefaults.MediumContainerHeight,
+    /** When the panel is taller than its content: name at the top, score centred, buttons at the bottom. */
+    spreadContent: Boolean = false,
 ) {
     val palette = team.palette
     var lastScore by remember { mutableIntStateOf(score) }
@@ -107,7 +109,7 @@ fun TeamPanel(
         Column(
             modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = if (spreadContent) Arrangement.SpaceBetween else Arrangement.spacedBy(8.dp),
         ) {
             TeamNameButton(name, showEditHint, onRename)
             AnimatedScore(team = team, name = name, score = score)

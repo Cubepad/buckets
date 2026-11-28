@@ -49,6 +49,7 @@ class SettingsRepository @Inject constructor(
 
     private object Keys {
         val themeMode = stringPreferencesKey("themeMode")
+        val useDynamicColor = booleanPreferencesKey("useDynamicColor")
         val hapticsEnabled = booleanPreferencesKey("hapticsEnabled")
         val soundEnabled = booleanPreferencesKey("soundEnabled")
         val vibrationEnabled = booleanPreferencesKey("vibrationEnabled")
@@ -67,6 +68,7 @@ class SettingsRepository @Inject constructor(
         val defaults = AppSettings()
         return AppSettings(
             themeMode = ThemeMode.fromStorage(this[Keys.themeMode]),
+            useDynamicColor = this[Keys.useDynamicColor] ?: defaults.useDynamicColor,
             hapticsEnabled = this[Keys.hapticsEnabled] ?: defaults.hapticsEnabled,
             soundEnabled = this[Keys.soundEnabled] ?: defaults.soundEnabled,
             vibrationEnabled = this[Keys.vibrationEnabled] ?: defaults.vibrationEnabled,
@@ -83,6 +85,7 @@ class SettingsRepository @Inject constructor(
 
     private fun MutablePreferences.write(settings: AppSettings) {
         this[Keys.themeMode] = settings.themeMode.storageValue
+        this[Keys.useDynamicColor] = settings.useDynamicColor
         this[Keys.hapticsEnabled] = settings.hapticsEnabled
         this[Keys.soundEnabled] = settings.soundEnabled
         this[Keys.vibrationEnabled] = settings.vibrationEnabled

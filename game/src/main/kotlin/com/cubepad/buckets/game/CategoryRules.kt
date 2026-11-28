@@ -2,7 +2,9 @@ package com.cubepad.buckets.game
 
 /** Category add / edit / delete rules from `app/(tabs)/categories.tsx`. */
 object CategoryRules {
-    private val whitespace = Regex("(?U)\\s+")
+    // Unicode whitespace without the (?U) flag: Android's ICU regex engine rejects (?U) (it crashed History and
+    // Categories on devices), while \p{Z} works on both ICU and the JVM.
+    private val whitespace = Regex("[\\s\\p{Z}]+")
     private val invalidSlugChars = Regex("[^a-z0-9-]+")
 
     /** Same as the RN slug: lowercase, whitespace → "-", strip everything except a-z, 0-9 and "-". */

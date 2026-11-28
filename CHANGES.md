@@ -49,20 +49,31 @@ There is still no category picker on the scoreboard; games go to "Pickup Games",
 
 The UI was redesigned to follow Material 3 Expressive consistently. Features and flows are the same as the RN app.
 
-- **Theme:** Material You dynamic color, with the RN brand palette (seed `#005FAF`) as the fallback. Space Grotesk is kept as the brand typeface,
-  now across the full M3 type scale including emphasized roles. Spring-based expressive motion is used everywhere.
-- **Team colors:** Team A always uses the primary color family and Team B the tertiary family, on the scoreboard, lead bar, history results and game log.
+- **Colour theme (new setting):** the default *Buckets* scheme is generated from the logo's blue (#2F6BF5) with Material's
+  Fidelity variant, so it matches the logo (RN used a muted seed, #005FAF). Its tertiary is a basketball orange.
+  *Wallpaper* switches to Material You dynamic colours. Stored as `useDynamicColor`, default off.
+- **Light / dark:** the in-app choice is also applied with the platform per-app night mode, so the window, splash, dialogs
+  and keyboard always match the app theme.
+- **Type:** Space Grotesk across the full M3 type scale with a real weight hierarchy (medium headlines, semibold titles,
+  regular body, medium labels; emphasized roles one step heavier).
+- **Team colors:** Team A always uses the primary (blue) family and Team B the tertiary (orange) family, on the scoreboard, lead bar, history results and game log.
 - **Scoreboard:** each team is a colored panel with its name, an animated score and its own shape-morphing +1/+2/+3 buttons
   (RN: one card with a shared score row and two button columns). The game clock is its own card with a large play/pause toggle,
   and Undo / Save / New Game are an expressive button group. The lead bar is a wavy indicator with a caption (e.g. Lakers leads by 3).
   Settings moved from the overflow menu to an app bar icon; About stays in the overflow menu.
   In landscape and on tablets the scoreboard is three columns: Team A | clock and controls | Team B.
-- **Navigation:** short bottom bar on phones. From 600dp wide (tablets, foldables, phone landscape) there is a wide navigation rail
-  with a menu button that expands it to show labels. It starts expanded from 1200dp, and your choice is remembered. On large screens
-  the rail stays visible on Settings and About.
+- **Navigation:** expressive short navigation bar on phones. From 600dp a modal wide navigation rail (expands as an overlay); from
+  840dp an inline wide navigation rail that expands to show labels (expanded by default from 1200dp, choice remembered). The rail stays
+  visible on Settings and About. Tab switches use a fade-through animation; pushed screens use shared-axis motion and Material
+  predictive back (the page scales down and fades as you swipe).
+- **Phone scoreboard fits on one screen:** the team panels take exactly the space left by the clock card, so nothing scrolls on
+  typical phones (it still scrolls on very small screens or large font sizes).
 - **History:** collapsing app bar with a game count. Clear All History moved from a full-width button to an app bar action.
   Cards show one result row per team with the winner emphasized, a category chip, and a delete icon. On wide screens the list is a multi-column grid.
 - **Categories:** segmented list with edit/delete icon buttons. Add category is an extended FAB that shrinks while scrolling.
-- **Settings, About:** collapsing app bars, segmented list rows with tonal icon badges. Switches are full-row toggles. Data & Reset actions are list rows
-  (RN: cards with buttons). The theme picker is a connected button group with icons.
+- **Settings is one page** (RN: a list of six sub-pages). Sections (Appearance, Teams, Gameplay, Vibration & haptics, Data & reset,
+  About) of grouped cards with plain icons, inline controls and check-mark switches; two columns on wide screens.
+  Same settings and behaviour as before, plus the colour theme.
+- **About:** hero card with the logo, tagline and version, then Developer and Links sections; side by side on wide screens.
+- **History on wide screens:** list-detail; a selected game's log opens in a side pane instead of a bottom sheet.
 - **Everywhere:** tooltips on icon buttons, icons on confirmation dialogs, and expressive empty states and loading indicators.

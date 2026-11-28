@@ -12,17 +12,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.cubepad.buckets.R
 import kotlinx.serialization.Serializable
 
-/** Type-safe routes: one per RN screen (MIGRATION_PLAN.md §1). None of them take arguments, like the RN routes. */
+/**
+ * Type-safe routes, no arguments (like the RN routes). The RN settings sub-pages (team names, haptics, appearance,
+ * gameplay, data) are now sections of the single Settings screen, the Material 3 Expressive settings pattern.
+ */
 sealed interface Screen {
     @Serializable data object Scoreboard : Screen
     @Serializable data object History : Screen
     @Serializable data object Categories : Screen
     @Serializable data object Settings : Screen
-    @Serializable data object TeamNames : Screen
-    @Serializable data object Haptics : Screen
-    @Serializable data object Appearance : Screen
-    @Serializable data object Gameplay : Screen
-    @Serializable data object Data : Screen
     @Serializable data object About : Screen
 }
 

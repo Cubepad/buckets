@@ -1,41 +1,64 @@
 package com.cubepad.buckets.ui
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuOpen
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalWideNavigationRail
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
-import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailState
+import androidx.compose.material3.WideNavigationRailValue
+import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -43,32 +66,27 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.cubepad.buckets.R
 import com.cubepad.buckets.ui.about.AboutRoute
+import com.cubepad.buckets.ui.adaptive.WidthClass
+import com.cubepad.buckets.ui.adaptive.rememberWindowWidthClass
 import com.cubepad.buckets.ui.categories.CategoriesRoute
 import com.cubepad.buckets.ui.components.TooltipIconButton
 import com.cubepad.buckets.ui.history.HistoryRoute
 import com.cubepad.buckets.ui.navigation.Screen
 import com.cubepad.buckets.ui.navigation.TopLevelDestination
 import com.cubepad.buckets.ui.scoreboard.ScoreboardRoute
-import com.cubepad.buckets.ui.settings.AppearanceSettingsRoute
-import com.cubepad.buckets.ui.settings.DataSettingsRoute
-import com.cubepad.buckets.ui.settings.GameplaySettingsRoute
-import com.cubepad.buckets.ui.settings.HapticsSettingsRoute
 import com.cubepad.buckets.ui.settings.SettingsRoute
-import com.cubepad.buckets.ui.settings.TeamNamesSettingsRoute
-
-/** From this width the bottom bar becomes a navigation rail (M3 "medium" window class). */
-private val RailBreakpoint = 600.dp
-
-/** From this width the rail starts expanded (M3 "large" window class). */
-private val ExpandedRailBreakpoint = 1200.dp
+import kotlinx.coroutines.launch
 
 /**
- * Adaptive app shell.
- * - Compact windows: expressive short navigation bar at the bottom, hidden on pushed screens (Settings, About).
- * - Medium and wider (tablets, foldables, phones in landscape): wide navigation rail on the start edge. The menu
- *   button expands it to show labels next to the icons (starts expanded on large windows). The rail stays visible
- *   on pushed screens, with the tab they were opened from still selected.
+ * Adaptive app shell built on the Material 3 Expressive navigation components:
+ * - Compact (< 600dp, phones): [ShortNavigationBar] at the bottom, hidden on pushed screens (Settings, About).
+ * - Medium (600–839dp, small tablets, split screen, phone landscape): collapsed [ModalWideNavigationRail]. The menu
+ *   button expands it as a modal overlay, so content isn't squeezed.
+ * - Expanded (≥ 840dp, tablets, desktop): inline [WideNavigationRail] that expands and pushes content aside.
+ *   It starts expanded on large windows (≥ 1200dp); the user's choice is remembered.
+ * The rail stays visible on pushed screens, with the tab they belong to still selected.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BucketsApp(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -79,49 +97,107 @@ fun BucketsApp(navController: NavHostController = rememberNavController()) {
     LaunchedEffect(tabAtDestination) { if (tabAtDestination != null) lastTab = tabAtDestination }
     val currentTab = tabAtDestination ?: lastTab
     val onTabRoot = tabAtDestination != null
-
-    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val useRail = windowWidth >= RailBreakpoint
-    // null = follow the window size; otherwise the user's own choice from the menu button.
-    var railExpandedChoice by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val railExpanded = railExpandedChoice ?: (windowWidth >= ExpandedRailBreakpoint)
-
-    val suiteType = when {
-        !useRail -> NavigationSuiteType.ShortNavigationBarCompact
-        railExpanded -> NavigationSuiteType.WideNavigationRailExpanded
-        else -> NavigationSuiteType.WideNavigationRailCollapsed
+    val onTabSelected: (TopLevelDestination) -> Unit = { tab ->
+        // Leaving a pushed screen (Settings, About) via the rail: close it first, so it isn't saved into the tab's
+        // state and restored on top of the tab later (that made Home unreachable on tablets).
+        if (!onTabRoot) navController.popBackStack(currentTab.screen, inclusive = false)
+        navController.navigateToTab(tab, alreadySelected = tab == currentTab)
     }
 
-    val scaffoldState = rememberNavigationSuiteScaffoldState()
-    val showNavigation = useRail || onTabRoot
-    LaunchedEffect(showNavigation) {
-        if (showNavigation) scaffoldState.show() else scaffoldState.hide()
-    }
+    val widthClass = rememberWindowWidthClass()
+    when (widthClass) {
+        WidthClass.Compact -> Column(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .then(
+                        if (onTabRoot) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) else Modifier,
+                    ),
+            ) { BucketsNavHost(navController) }
+            AnimatedVisibility(visible = onTabRoot, enter = expandVertically(), exit = shrinkVertically()) {
+                ShortNavigationBar {
+                    TopLevelDestination.entries.forEach { tab ->
+                        val selected = tab == currentTab
+                        ShortNavigationBarItem(
+                            selected = selected,
+                            onClick = { onTabSelected(tab) },
+                            icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = null) },
+                            label = { Text(stringResource(tab.label)) },
+                        )
+                    }
+                }
+            }
+        }
 
-    NavigationSuiteScaffold(
-        navigationItems = {
-            TopLevelDestination.entries.forEach { tab ->
-                val selected = tab == currentTab
-                NavigationSuiteItem(
-                    selected = selected,
-                    onClick = { navController.navigateToTab(tab, alreadySelected = selected) },
-                    icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = null) },
-                    label = { Text(stringResource(tab.label)) },
-                )
+        WidthClass.Medium, WidthClass.Expanded, WidthClass.Large -> {
+            val modal = widthClass == WidthClass.Medium
+            // null = follow the window size; otherwise the user's own choice (inline rail only).
+            var expandedChoice by rememberSaveable { mutableStateOf<Boolean?>(null) }
+            val startExpanded = !modal && (expandedChoice ?: (widthClass == WidthClass.Large))
+            val railState = rememberWideNavigationRailState(
+                if (startExpanded) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed,
+            )
+            if (!modal) {
+                LaunchedEffect(railState) {
+                    snapshotFlow { railState.targetValue }.collect { value ->
+                        expandedChoice = value == WideNavigationRailValue.Expanded
+                    }
+                }
             }
-        },
-        navigationSuiteType = suiteType,
-        state = scaffoldState,
-        primaryActionContent = {
-            if (useRail) {
-                TooltipIconButton(
-                    icon = if (railExpanded) Icons.AutoMirrored.Filled.MenuOpen else Icons.Filled.Menu,
-                    label = stringResource(if (railExpanded) R.string.nav_collapse else R.string.nav_expand),
-                    onClick = { railExpandedChoice = !railExpanded },
-                )
+            val scope = rememberCoroutineScope()
+            val header: @Composable () -> Unit = { RailMenuButton(railState) }
+            val items: @Composable () -> Unit = {
+                val expanded = railState.targetValue == WideNavigationRailValue.Expanded
+                TopLevelDestination.entries.forEach { tab ->
+                    val selected = tab == currentTab
+                    WideNavigationRailItem(
+                        railExpanded = expanded,
+                        selected = selected,
+                        onClick = {
+                            onTabSelected(tab)
+                            // The modal rail closes after a choice, like a drawer.
+                            if (modal) scope.launch { railState.collapse() }
+                        },
+                        icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = null) },
+                        label = { Text(stringResource(tab.label)) },
+                    )
+                }
             }
-        },
-        content = { BucketsNavHost(navController) },
+            Row(Modifier.fillMaxSize()) {
+                if (modal) {
+                    ModalWideNavigationRail(
+                        state = railState,
+                        expandedHeaderTopPadding = 64.dp,
+                        header = header,
+                        content = items,
+                    )
+                } else {
+                    WideNavigationRail(state = railState, header = header, content = items)
+                }
+                // The rail handles the start-edge insets.
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)),
+                ) { BucketsNavHost(navController) }
+            }
+        }
+    }
+}
+
+/** Header button that expands / collapses the rail, with a tooltip and an accessible state. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RailMenuButton(state: WideNavigationRailState) {
+    val scope = rememberCoroutineScope()
+    val expanded = state.targetValue == WideNavigationRailValue.Expanded
+    val label = stringResource(if (expanded) R.string.nav_collapse else R.string.nav_expand)
+    val stateText = stringResource(if (state.currentValue == WideNavigationRailValue.Expanded) R.string.nav_expanded else R.string.nav_collapsed)
+    TooltipIconButton(
+        icon = if (expanded) Icons.AutoMirrored.Filled.MenuOpen else Icons.Filled.Menu,
+        label = label,
+        onClick = { scope.launch { if (expanded) state.collapse() else state.expand() } },
+        modifier = Modifier.padding(start = 24.dp).semantics { stateDescription = stateText },
     )
 }
 
@@ -144,29 +220,39 @@ private fun NavHostController.navigateToTab(tab: TopLevelDestination, alreadySel
 private typealias Enter = AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition
 private typealias Exit = AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/*
+ * Motion. Tweens (not springs) on purpose: predictive back *scrubs* these transitions with the gesture, and only
+ * duration-based specs seek cleanly.
+ * - Tabs: Material fade-through (old fades out fast, new fades in and scales up slightly).
+ * - Pushed screens (Settings, About): shared-axis X forward; back = Material predictive back (the screen scales
+ *   down and fades while the previous one fades in behind it).
+ */
+private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val tabEnter: Enter = {
+    fadeIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing)) +
+        scaleIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing), initialScale = 0.92f)
+}
+private val tabExit: Exit = { fadeOut(tween(90, easing = FastOutLinearInEasing)) }
+private val push: Enter = {
+    slideInHorizontally(tween(400, easing = Emphasized)) { it / 4 } + fadeIn(tween(250, delayMillis = 50))
+}
+private val pushExit: Exit = {
+    slideOutHorizontally(tween(400, easing = Emphasized)) { -it / 10 } + fadeOut(tween(200))
+}
+private val popEnter: Enter = { fadeIn(tween(300, easing = LinearEasing)) + scaleIn(tween(300), initialScale = 0.96f) }
+private val popExit: Exit = {
+    scaleOut(tween(300, easing = LinearEasing), targetScale = 0.9f) + fadeOut(tween(300, easing = LinearEasing))
+}
+
 @Composable
 private fun BucketsNavHost(navController: NavHostController) {
-    val motion = MaterialTheme.motionScheme
-    val spatial = motion.defaultSpatialSpec<IntOffset>()
-    val effectsIn = motion.defaultEffectsSpec<Float>()
-    val effectsOut = motion.fastEffectsSpec<Float>()
-
-    // Pushed screens slide in from the end with expressive springs; predictive back scrubs the pop transition.
-    val push: Enter = { slideInHorizontally(spatial) { it / 3 } + fadeIn(effectsIn) }
-    val pushExit: Exit = { slideOutHorizontally(spatial) { -it / 6 } + fadeOut(effectsOut) }
-    val popEnter: Enter = { slideInHorizontally(spatial) { -it / 6 } + fadeIn(effectsIn) }
-    val popExit: Exit = { slideOutHorizontally(spatial) { it / 3 } + fadeOut(effectsOut) }
-
     NavHost(
         navController = navController,
         startDestination = Screen.Scoreboard,
-        modifier = Modifier,
-        // Switching tabs: fade-through.
-        enterTransition = { fadeIn(effectsIn) },
-        exitTransition = { if (targetIsTab()) fadeOut(effectsOut) else pushExit() },
-        popEnterTransition = { if (initialIsTab()) fadeIn(effectsIn) else popEnter() },
-        popExitTransition = { fadeOut(effectsOut) },
+        enterTransition = { if (initialIsTab() && targetIsTab()) tabEnter() else push() },
+        exitTransition = { if (targetIsTab()) tabExit() else pushExit() },
+        popEnterTransition = { if (initialIsTab()) tabEnter() else popEnter() },
+        popExitTransition = { if (initialIsTab()) tabExit() else popExit() },
     ) {
         composable<Screen.Scoreboard> {
             ScoreboardRoute(
@@ -178,32 +264,11 @@ private fun BucketsNavHost(navController: NavHostController) {
         composable<Screen.Categories> { CategoriesRoute() }
 
         val back: () -> Unit = { navController.popBackStack() }
-        pushed<Screen.Settings>(push, pushExit, popEnter, popExit) {
-            SettingsRoute(onBack = back, onOpen = { navController.navigate(it) })
+        composable<Screen.Settings> {
+            SettingsRoute(onBack = back, onOpenAbout = { navController.navigate(Screen.About) })
         }
-        pushed<Screen.TeamNames>(push, pushExit, popEnter, popExit) { TeamNamesSettingsRoute(onBack = back) }
-        pushed<Screen.Haptics>(push, pushExit, popEnter, popExit) { HapticsSettingsRoute(onBack = back) }
-        pushed<Screen.Appearance>(push, pushExit, popEnter, popExit) { AppearanceSettingsRoute(onBack = back) }
-        pushed<Screen.Gameplay>(push, pushExit, popEnter, popExit) { GameplaySettingsRoute(onBack = back) }
-        pushed<Screen.Data>(push, pushExit, popEnter, popExit) { DataSettingsRoute(onBack = back) }
-        pushed<Screen.About>(push, pushExit, popEnter, popExit) { AboutRoute(onBack = back) }
+        composable<Screen.About> { AboutRoute(onBack = back) }
     }
-}
-
-/** A screen pushed over the tabs (Settings, About), with slide transitions. */
-private inline fun <reified T : Any> NavGraphBuilder.pushed(
-    noinline enter: Enter,
-    noinline exit: Exit,
-    noinline popEnter: Enter,
-    noinline popExit: Exit,
-    noinline content: @Composable () -> Unit,
-) {
-    composable<T>(
-        enterTransition = enter,
-        exitTransition = exit,
-        popEnterTransition = popEnter,
-        popExitTransition = popExit,
-    ) { content() }
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.targetIsTab(): Boolean =

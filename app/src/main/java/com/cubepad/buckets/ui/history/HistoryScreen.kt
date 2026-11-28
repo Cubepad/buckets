@@ -2,6 +2,14 @@ package com.cubepad.buckets.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.outlined.Timeline
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import com.cubepad.buckets.ui.adaptive.WidthClass
+import com.cubepad.buckets.ui.adaptive.rememberWindowWidthClass
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -82,6 +90,8 @@ fun HistoryScreen(
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     var confirmDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var openLogId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Expanded windows and wider: room for the grid plus a 400dp log pane next to the rail.
+    val twoPane = rememberWindowWidthClass() >= WidthClass.Expanded
     val scrollBehavior = rememberCollapsingScrollBehavior()
     val gridState = rememberLazyGridState()
 
@@ -107,45 +117,72 @@ fun HistoryScreen(
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
             return@Scaffold
         }
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 340.dp),
-            state = gridState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (state.showCategoryFilters) {
-                item(key = "filters", span = { GridItemSpan(maxLineSpan) }) {
-                    CategoryFilters(state.categories, state.selectedCategoryId, onSelectCategory)
+        // List-detail on wide windows: games on the start side, the selected game's log in a pane on the end side.
+        Box(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 340.dp),
+                    state = gridState,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = padding.calculateTopPadding() + 8.dp,
+                        bottom = padding.calculateBottomPadding() + 24.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (state.showCategoryFilters) {
+                        item(key = "filters", span = { GridItemSpan(maxLineSpan) }) {
+                            CategoryFilters(state.categories, state.selectedCategoryId, onSelectCategory)
+                        }
+                    }
+                    if (state.games.isEmpty()) {
+                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                            EmptyState(Icons.Outlined.History, stringResource(R.string.no_games))
+                        }
+                    }
+                    items(state.games, key = { it.id }) { game ->
+                        HistoryCard(
+                            game = game,
+                            categories = state.categories,
+                            onOpenLog = { openLogId = game.id },
+                            onChangeCategory = { onChangeCategory(game.id, it) },
+                            onDelete = { if (state.confirmDestructiveActions) confirmDeleteId = game.id else onDeleteGame(game.id) },
+                            selected = twoPane && game.id == openLogId,
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
                 }
-            }
-            if (state.games.isEmpty()) {
-                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                    EmptyState(Icons.Outlined.History, stringResource(R.string.no_games))
+                if (twoPane) {
+                    Surface(
+                        modifier = Modifier
+                            .width(400.dp)
+                            .fillMaxHeight()
+                            .padding(top = padding.calculateTopPadding() + 8.dp, end = 16.dp, bottom = 16.dp),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                    ) {
+                        val selectedGame = state.games.firstOrNull { it.id == openLogId }
+                        if (selectedGame == null) {
+                            Box(contentAlignment = Alignment.Center) {
+                                EmptyState(Icons.Outlined.Timeline, stringResource(R.string.select_game_hint))
+                            }
+                        } else {
+                            GameLogContent(selectedGame, onClose = null, modifier = Modifier.padding(top = 16.dp))
+                        }
+                    }
                 }
-            }
-            items(state.games, key = { it.id }) { game ->
-                HistoryCard(
-                    game = game,
-                    categories = state.categories,
-                    onOpenLog = { openLogId = game.id },
-                    onChangeCategory = { onChangeCategory(game.id, it) },
-                    onDelete = { if (state.confirmDestructiveActions) confirmDeleteId = game.id else onDeleteGame(game.id) },
-                    modifier = Modifier.animateItem(),
-                )
             }
         }
     }
 
-    openLogId?.let { id ->
-        val game = state.games.firstOrNull { it.id == id }
-        if (game == null) openLogId = null else GameLogSheet(game, onDismiss = { openLogId = null })
+    if (!twoPane) {
+        openLogId?.let { id ->
+            val game = state.games.firstOrNull { it.id == id }
+            if (game == null) openLogId = null else GameLogSheet(game, onDismiss = { openLogId = null })
+        }
     }
     if (confirmClear) {
         ConfirmDialog(
