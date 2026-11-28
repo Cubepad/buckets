@@ -3,5 +3,5 @@
     <color name="splash_background">#020625</color>
     <color name="ic_launcher_background">#FFFFFF</color>
     <!-- Brand scheme surface (logo blue #2F6BF5), avoids a flash before Compose draws. -->
-    <color name="window_background">#FAF8FF</color>
+    <color name="window_background">#F7F8FF</color>
 </resources>

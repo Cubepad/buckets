@@ -4,51 +4,62 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.cubepad.buckets.BuildConfig
 import com.cubepad.buckets.R
-import com.cubepad.buckets.ui.settings.GroupCard
-import com.cubepad.buckets.ui.settings.SectionHeader
-import com.cubepad.buckets.ui.settings.SettingsGroup
+import com.cubepad.buckets.ui.components.pressScale
 import com.cubepad.buckets.ui.settings.SettingsPage
-import com.cubepad.buckets.ui.settings.SettingsRow
 import com.cubepad.buckets.ui.theme.BucketsTheme
 import java.time.Year
 
@@ -65,14 +76,16 @@ fun AboutScreen(versionName: String, onBack: (() -> Unit)?) {
     SettingsPage(title = stringResource(R.string.about_title), subtitle = null, onBack = onBack) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth >= 760.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Column(Modifier.weight(1f).padding(top = 32.dp)) { AboutHero(versionName) }
+                Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { AboutHero(versionName) }
                     Column(Modifier.weight(1f)) { AboutDetails() }
                 }
             } else {
-                Column {
-                    Column(Modifier.padding(top = 8.dp)) { AboutHero(versionName) }
-                    AboutDetails()
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.widthIn(max = 560.dp)) {
+                        AboutHero(versionName)
+                        AboutDetails()
+                    }
                 }
             }
         }
@@ -82,7 +95,7 @@ fun AboutScreen(versionName: String, onBack: (() -> Unit)?) {
 /** Hero and details stacked, without a page around them: the About pane of the Settings list-detail layout. */
 @Composable
 fun AboutContent(versionName: String = BuildConfig.VERSION_NAME) {
-    Column {
+    Column(Modifier.widthIn(max = 640.dp)) {
         AboutHero(versionName)
         AboutDetails()
     }
@@ -101,18 +114,17 @@ private fun AboutHero(versionName: String) {
     }
     val glow = MaterialTheme.colorScheme.primary
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             Modifier
-                .size(220.dp)
+                .size(200.dp)
                 .drawBehind {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            0f to glow.copy(alpha = 0.32f),
-                            0.55f to glow.copy(alpha = 0.10f),
+                            0f to glow.copy(alpha = 0.30f),
+                            0.55f to glow.copy(alpha = 0.08f),
                             1f to Color.Transparent,
                         ),
                         alpha = appear.value.coerceIn(0f, 1f),
@@ -124,7 +136,7 @@ private fun AboutHero(versionName: String) {
                 painter = painterResource(R.drawable.about_logo),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(176.dp)
+                    .size(148.dp)
                     .graphicsLayer {
                         val p = appear.value
                         scaleX = 0.6f + 0.4f * p
@@ -141,21 +153,25 @@ private fun AboutHero(versionName: String) {
                 translationY = (1f - p) * 48f
             },
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displayMediumEmphasized)
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.displayMediumEmphasized,
+                modifier = Modifier.semantics { heading() },
+            )
+            Spacer(Modifier.height(8.dp))
             Text(
                 stringResource(R.string.about_tagline),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.widthIn(max = 420.dp).padding(horizontal = 24.dp),
             )
+            Spacer(Modifier.height(16.dp))
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(top = 4.dp),
             ) {
                 Text(
                     stringResource(R.string.about_version, versionName),
@@ -167,9 +183,9 @@ private fun AboutHero(versionName: String) {
     }
 }
 
+/** Developer card, then the links as a row of tonal tiles, then the copyright line. */
 @Composable
 private fun AboutDetails() {
-    val uriHandler = LocalUriHandler.current
     val email = stringResource(R.string.about_email_value)
     val year = remember { Year.now().value }
     val links = listOf(
@@ -177,46 +193,96 @@ private fun AboutDetails() {
         Link(Icons.Outlined.Code, R.string.about_github, stringResource(R.string.about_github_value), GITHUB_URL),
         Link(Icons.Outlined.Email, R.string.about_email, email, "mailto:$email"),
     )
-
-    SectionHeader(stringResource(R.string.about_developer))
-    SettingsGroup {
-        GroupCard(0, 1) {
-            SettingsRow(
-                icon = Icons.Outlined.Person,
-                title = stringResource(R.string.about_developer_name),
-                summary = stringResource(R.string.about_developer_role),
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        DeveloperCard()
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            links.forEach { LinkTile(it, Modifier.weight(1f)) }
         }
+        Text(
+            text = stringResource(R.string.about_copyright, year),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+        )
     }
+}
 
-    SectionHeader(stringResource(R.string.about_links))
-    SettingsGroup {
-        links.forEachIndexed { index, link ->
-            GroupCard(index, links.size) {
-                SettingsRow(
-                    icon = link.icon,
-                    title = stringResource(link.label),
-                    summary = link.value,
-                    onClick = { runCatching { uriHandler.openUri(link.uri) } },
-                    trailing = {
-                        Icon(
-                            Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = stringResource(R.string.opens_externally),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DeveloperCard() {
+    val name = stringResource(R.string.about_developer_name)
+    val monogram = remember(name) { name.split(' ').mapNotNull { it.firstOrNull() }.take(2).joinToString("") }
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(60.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape())
+                    .clearAndSetSemantics { },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    monogram,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.about_developer),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.about_developer_role),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
     }
+}
 
-    Text(
-        text = stringResource(R.string.about_copyright, year),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-    )
+/** One link as a tonal tile (icon over label) that squishes when pressed and opens in the browser / mail app. */
+@Composable
+private fun LinkTile(link: Link, modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    val interaction = remember { MutableInteractionSource() }
+    val scale = pressScale(interaction, pressed = 0.94f)
+    val label = stringResource(link.label)
+    val description = "$label, ${link.value}. ${stringResource(R.string.opens_externally)}"
+    Surface(
+        onClick = { runCatching { uriHandler.openUri(link.uri) } },
+        interactionSource = interaction,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .semantics {
+                contentDescription = description
+                role = Role.Button
+            },
+    ) {
+        Column(
+            Modifier.padding(vertical = 20.dp, horizontal = 8.dp).clearAndSetSemantics { },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(link.icon, contentDescription = null, modifier = Modifier.size(28.dp))
+            Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 @PreviewLightDark

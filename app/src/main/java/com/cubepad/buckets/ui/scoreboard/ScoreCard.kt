@@ -9,7 +9,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
 import kotlinx.coroutines.launch
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -105,7 +107,7 @@ fun TeamPanel(
                 bubblePoints = delta
                 launch {
                     bubble.snapTo(0f)
-                    bubble.animateTo(1f, tween(durationMillis = 750, easing = LinearOutSlowInEasing))
+                    bubble.animateTo(1f, tween(durationMillis = 1000, easing = LinearOutSlowInEasing))
                 }
                 launch {
                     bump.snapTo(1.04f)
@@ -132,36 +134,49 @@ fun TeamPanel(
         contentColor = palette.onContainer,
         border = BorderStroke(3.dp, outline),
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = if (spreadContent) Arrangement.SpaceBetween else Arrangement.spacedBy(8.dp),
-        ) {
-            TeamNameButton(name, showEditHint, onRename)
-            AnimatedScore(team = team, name = name, score = score)
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GameRules.POINT_VALUES.forEach { points ->
-                    ScoreButton(team, name, points, buttonHeight) { onScore(points) }
+        // Passes the panel's min size on to the content, so spreadContent can fill a full-height panel.
+        Box(propagateMinConstraints = true) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = if (spreadContent) Arrangement.SpaceBetween else Arrangement.spacedBy(8.dp),
+            ) {
+                TeamNameButton(name, showEditHint, onRename)
+                AnimatedScore(team = team, name = name, score = score)
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GameRules.POINT_VALUES.forEach { points ->
+                        ScoreButton(team, name, points, buttonHeight) { onScore(points) }
+                    }
                 }
             }
-        }
-        if (bubble.value < 1f && bubblePoints > 0) {
-            Text(
-                text = "+$bubblePoints",
-                style = MaterialTheme.typography.headlineLargeEmphasized,
-                color = palette.onContainer,
-                modifier = Modifier
-                    .wrapContentSize(Alignment.Center)
-                    .clearAndSetSemantics { }
-                    .graphicsLayer {
-                        val p = bubble.value
-                        translationY = -p * 220f
-                        alpha = 1f - p
-                        val s = 0.8f + 0.6f * p
-                        scaleX = s
-                        scaleY = s
-                    },
-            )
+            // "+N" pill in the top-end corner (beside the name, never over the score digits): pops in, drifts up a
+            // little and fades. Decorative; the score itself is announced by AnimatedScore.
+            if (bubble.value < 1f && bubblePoints > 0) {
+                Surface(
+                    shape = CircleShape,
+                    color = palette.accent,
+                    contentColor = palette.onAccent,
+                    modifier = Modifier
+                        .wrapContentSize(Alignment.TopEnd)
+                        .padding(top = 18.dp, end = 14.dp)
+                        .clearAndSetSemantics { }
+                        .graphicsLayer {
+                            val p = bubble.value
+                            val appear = (p / 0.18f).coerceAtMost(1f)
+                            translationY = -p * 18.dp.toPx()
+                            alpha = if (p < 0.65f) appear else (1f - p) / 0.35f
+                            val s = 0.6f + 0.4f * appear
+                            scaleX = s
+                            scaleY = s
+                        },
+                ) {
+                    Text(
+                        text = "+$bubblePoints",
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
+            }
         }
     }
 }

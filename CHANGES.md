@@ -51,12 +51,15 @@ The UI was redesigned to follow Material 3 Expressive consistently. Features and
 
 - **Colour theme (new setting):** the default *Buckets* scheme is generated only from the logo's colours: its bright blue
   (#2F6BF5) is the primary, and its navy (#0E10A0) is the tertiary (RN used a muted seed, #005FAF). There is no colour that
-  isn't in the logo. *Wallpaper* switches to Material You dynamic colours. Stored as `useDynamicColor`, default off.
+  isn't in the logo. Surfaces aren't grey: dark mode is a deep navy (#080B26 and lighter navy containers, like the
+  logo's dark segments), light mode has blue-tinted surfaces and deep navy text.
+  *Wallpaper* switches to Material You dynamic colours. Stored as `useDynamicColor`, default off.
 - **Light / dark:** the in-app choice is also applied with the platform per-app night mode, so the window, splash, dialogs
   and keyboard always match the app theme. The activity handles `uiMode` changes itself, so switching (in the app or in
   system settings) cross-fades the colours instead of restarting the screen.
-- **Type:** Space Grotesk across the full M3 type scale with a real weight hierarchy (medium headlines, semibold titles,
-  regular body, medium labels; emphasized roles one step heavier).
+- **Type:** two typefaces. Space Grotesk (the RN brand font) for display, headline and large/medium titles (scores,
+  the clock, screen and card titles); DM Sans (OFL, bundled, no download) for small titles, body text and labels
+  (descriptions, buttons, chips, captions). Real weight hierarchy; emphasized roles are one step heavier.
 - **Team colors:** Team A always uses the primary (logo blue) family and Team B the tertiary (logo navy) family, on the scoreboard, lead bar, history results and game log.
 - **Scoreboard:** each team is a colored panel with its name, an animated score and its own shape-morphing +1/+2/+3 buttons
   (RN: one card with a shared score row and two button columns). The game clock is its own card with a large play/pause toggle,
@@ -65,8 +68,10 @@ The UI was redesigned to follow Material 3 Expressive consistently. Features and
   In landscape and on tablets the scoreboard is three columns: Team A | clock and controls | Team B.
 - **Navigation:** expressive short navigation bar on phones. From 600dp a modal wide navigation rail (expands as an overlay); from
   840dp an inline wide navigation rail that expands to show labels (expanded by default from 1200dp, choice remembered). The rail stays
-  visible on Settings and About. Tab switches use a fade-through animation; pushed screens use shared-axis motion and Material
-  predictive back (the page shrinks into a rounded card that follows your finger, with the previous screen behind it).
+  visible on Settings and About. Switching tabs (including Back from History/Categories to Scoreboard) uses a
+  fade-through. Settings and About open with shared-axis motion. Back from them, by button or gesture, follows the
+  Android predictive back "full screen surfaces" pattern: the page scales to 90% and fades out by 35% of the gesture,
+  then the previous screen fades in from 110%; cancelling the gesture restores the page.
 - **Phone scoreboard fits on one screen:** the team panels take exactly the space left by the clock card, so nothing scrolls on
   typical phones (it still scrolls on very small screens or large font sizes).
 - **History:** collapsing app bar with a game count. Clear All History moved from a full-width button to an app bar action.
@@ -81,8 +86,8 @@ The UI was redesigned to follow Material 3 Expressive consistently. Features and
   is list-detail: a sidebar of sections, with the selected section (including the full About page) beside it.
   Same settings and behaviour as before, plus the colour theme.
 - **About:** the logo on its own over a soft glow in the theme colour (it springs and spins in), the app name, tagline and
-  version, then Developer and Links sections; side by side on wide screens.
-- **Motion:** scores bump and show a rising "+N" when points are added; lists and grids stagger in; cards and buttons
+  version, then a developer card with a monogram and three link tiles (Website, GitHub, Email); side by side on wide screens.
+- **Motion:** scores bump and a small "+N" pill pops up beside the team name when points are added; lists and grids stagger in; cards and buttons
   squish slightly when pressed; theme changes cross-fade.
 - **History on wide screens:** list-detail; a selected game's log opens in a side pane instead of a bottom sheet.
 - **Everywhere:** tooltips on icon buttons, icons on confirmation dialogs, and expressive empty states and loading indicators.

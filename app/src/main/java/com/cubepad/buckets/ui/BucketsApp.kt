@@ -15,13 +15,7 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.AnimatedContentScope
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.draw.clip
+import androidx.lifecycle.Lifecycle
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
@@ -228,40 +222,41 @@ private typealias Enter = AnimatedContentTransitionScope<NavBackStackEntry>.() -
 private typealias Exit = AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition
 
 /*
- * Motion. Tweens (not springs) on purpose: predictive back *scrubs* these transitions with the gesture, and only
- * duration-based specs seek cleanly.
- * - Tabs: Material fade-through (old fades out fast, new fades in and scales up slightly).
- * - Pushed screens (Settings, About): shared-axis X forward; back = Material predictive back (the screen scales
- *   down and fades while the previous one fades in behind it).
+ * Motion. Tweens (not springs) on purpose: Navigation Compose *seeks* these transitions with the predictive back
+ * gesture, and only duration-based specs seek cleanly.
+ *
+ * - Between nav-bar tabs (in either direction, including Back from History/Categories to Scoreboard): Material
+ *   fade-through. Tabs are peers, so no spatial or "shrink away" motion.
+ * - Opening Settings / About: Material shared axis X (forward).
+ * - Back from Settings / About: the Android "full screen surfaces" predictive back pattern
+ *   (developer.android.com/design/ui/mobile/guides/patterns/predictive-back): the current screen scales 100% -> 90% and
+ *   is fully faded out by 35% of the gesture; from 35% the previous screen fades in while scaling 110% -> 100%. Progress
+ *   runs through the SystemUI back interpolator (0.1, 0.1, 0, 1). Cancelling seeks back to the start.
  */
 private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-private const val BackMillis = 350
+private val BackEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
+private const val BackMillis = 450
+private const val BackFadeMillis = (BackMillis * 0.35f).toInt()
+private const val TabMillis = 300
+
 private val tabEnter: Enter = {
-    fadeIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing)) +
-        scaleIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing), initialScale = 0.92f)
+    fadeIn(tween(TabMillis - 90, delayMillis = 90, easing = LinearOutSlowInEasing)) +
+        scaleIn(tween(TabMillis - 90, delayMillis = 90, easing = LinearOutSlowInEasing), initialScale = 0.92f)
 }
 private val tabExit: Exit = { fadeOut(tween(90, easing = FastOutLinearInEasing)) }
 private val push: Enter = {
-    slideInHorizontally(tween(400, easing = Emphasized)) { it / 4 } + fadeIn(tween(250, delayMillis = 50))
+    slideInHorizontally(tween(400, easing = Emphasized)) { it / 5 } + fadeIn(tween(250, delayMillis = 50))
 }
 private val pushExit: Exit = {
-    slideOutHorizontally(tween(400, easing = Emphasized)) { -it / 10 } + fadeOut(tween(200))
+    slideOutHorizontally(tween(400, easing = Emphasized)) { -it / 10 } + fadeOut(tween(150))
 }
-// Predictive back (Material pattern): the page you're leaving shrinks to 90% with rounded corners (see PageFrame) and
-// stays opaque until the very end of the gesture; the previous screen sits behind it, growing back from 95%.
-private val popEnter: Enter = {
-    fadeIn(tween(BackMillis, easing = LinearEasing), initialAlpha = 0.6f) +
-        scaleIn(tween(BackMillis, easing = LinearEasing), initialScale = 0.95f)
+private val backExit: Exit = {
+    scaleOut(tween(BackMillis, easing = BackEasing), targetScale = 0.9f) +
+        fadeOut(tween(BackFadeMillis, easing = LinearEasing))
 }
-private val popExit: Exit = {
-    scaleOut(tween(BackMillis, easing = LinearEasing), targetScale = 0.9f) +
-        fadeOut(
-            keyframes {
-                durationMillis = BackMillis
-                1f at (BackMillis * 0.8f).toInt()
-                0f at BackMillis
-            },
-        )
+private val backEnter: Enter = {
+    scaleIn(tween(BackMillis, easing = BackEasing), initialScale = 1.1f) +
+        fadeIn(tween(BackMillis - BackFadeMillis, delayMillis = BackFadeMillis, easing = LinearEasing))
 }
 
 @Composable
@@ -270,50 +265,34 @@ private fun BucketsNavHost(navController: NavHostController) {
         navController = navController,
         startDestination = Screen.Scoreboard,
         enterTransition = { if (initialIsTab() && targetIsTab()) tabEnter() else push() },
-        exitTransition = { if (targetIsTab()) tabExit() else pushExit() },
-        // Every back (including from History/Categories to Scoreboard) uses the predictive-back pattern.
-        popEnterTransition = { popEnter() },
-        popExitTransition = { popExit() },
+        exitTransition = { if (initialIsTab() && targetIsTab()) tabExit() else pushExit() },
+        popEnterTransition = { if (initialIsTab() && targetIsTab()) tabEnter() else backEnter() },
+        popExitTransition = { if (initialIsTab() && targetIsTab()) tabExit() else backExit() },
+        // Used while a back gesture is in progress (Navigation 2.10 otherwise shrinks the page into a floating card,
+        // which isn't the platform pattern). Same motion as a button back, scrubbed by the gesture.
+        predictivePopEnterTransition = { _ -> if (initialIsTab() && targetIsTab()) tabEnter() else backEnter() },
+        predictivePopExitTransition = { _ -> if (initialIsTab() && targetIsTab()) tabExit() else backExit() },
     ) {
         composable<Screen.Scoreboard> {
-            PageFrame {
-                ScoreboardRoute(
-                    onOpenSettings = { navController.navigate(Screen.Settings) },
-                    onOpenAbout = { navController.navigate(Screen.About) },
-                )
+            ScoreboardRoute(
+                onOpenSettings = { navController.navigate(Screen.Settings) { launchSingleTop = true } },
+                onOpenAbout = { navController.navigate(Screen.About) { launchSingleTop = true } },
+            )
+        }
+        composable<Screen.History> { HistoryRoute() }
+        composable<Screen.Categories> { CategoriesRoute() }
+
+        // Ignore a second tap while the pop animation runs (it would pop the Scoreboard too and leave a blank screen).
+        val back: () -> Unit = {
+            if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+                navController.popBackStack()
             }
         }
-        composable<Screen.History> { PageFrame { HistoryRoute() } }
-        composable<Screen.Categories> { PageFrame { CategoriesRoute() } }
-
-        val back: () -> Unit = { navController.popBackStack() }
         composable<Screen.Settings> {
-            PageFrame { SettingsRoute(onBack = back, onOpenAbout = { navController.navigate(Screen.About) }) }
+            SettingsRoute(onBack = back, onOpenAbout = { navController.navigate(Screen.About) { launchSingleTop = true } })
         }
-        composable<Screen.About> { PageFrame { AboutRoute(onBack = back) } }
+        composable<Screen.About> { AboutRoute(onBack = back) }
     }
-}
-
-/**
- * Gives each page an opaque background and rounds its corners while it is entering or leaving, so during a
- * predictive back gesture the page reads as a card shrinking away from the screen behind it.
- */
-@Composable
-private fun AnimatedContentScope.PageFrame(content: @Composable () -> Unit) {
-    // A seeked (gesture-driven) transition doesn't drive child animations added with animateDp, so key the corner
-    // off whether this page's transition is in progress and ease it in on its own clock.
-    val moving = transition.currentState != transition.targetState
-    val corner by animateDpAsState(
-        targetValue = if (moving) 28.dp else 0.dp,
-        animationSpec = tween(160, easing = LinearOutSlowInEasing),
-        label = "pageCorner",
-    )
-    Box(
-        Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(corner))
-            .background(MaterialTheme.colorScheme.surface),
-    ) { content() }
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.targetIsTab(): Boolean =
