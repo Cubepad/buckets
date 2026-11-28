@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -119,7 +120,21 @@ class ScoreboardViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val initial = settingsRepository.settings.first()
-            game.value = activeGameRepository.load() ?: GameState.fresh(initial.teamAName, initial.teamBName)
+            val restored = activeGameRepository.load()
+            game.value = if (restored != null && restored.clock.isRunning) {
+                // The app was closed with the clock running: pause it where the app stopped running.
+                val paused = restored.copy(
+                    clock = restored.clock.pausedAfterAppClosed(
+                        activeGameRepository.lastAliveEpochMs(),
+                        timeSource.nowEpochMs(),
+                    ),
+                )
+                activeGameRepository.save(paused)
+                paused
+            } else {
+                restored ?: GameState.fresh(initial.teamAName, initial.teamBName)
+            }
+            startHeartbeat()
 
             // Default names changed in Settings: follow them only where the game still shows the old default (B2).
             var previous = initial.teamAName to initial.teamBName
@@ -131,6 +146,24 @@ class ScoreboardViewModel @Inject constructor(
                         val old = previous
                         mutate { GameEngine.applyDefaultNameChange(it, old.first, old.second, names.first, names.second) }
                         previous = names
+                    }
+                }
+        }
+    }
+
+    /**
+     * While the clock runs and the app is alive (foreground or background), record "still running" every few
+     * seconds, independent of the UI. Stops with the ViewModel, i.e. when the app is closed, so at most
+     * [HEARTBEAT_MS] of closed time can be counted.
+     */
+    private fun startHeartbeat() {
+        viewModelScope.launch {
+            game.map { it?.clock?.isRunning == true }
+                .distinctUntilChanged()
+                .collectLatest { running ->
+                    while (running) {
+                        activeGameRepository.markAlive(timeSource.nowEpochMs())
+                        delay(HEARTBEAT_MS)
                     }
                 }
         }
@@ -194,5 +227,6 @@ class ScoreboardViewModel @Inject constructor(
 
     private companion object {
         const val TICK_MS = 250L
+        const val HEARTBEAT_MS = 3_000L
     }
 }

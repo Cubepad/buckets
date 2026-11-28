@@ -30,6 +30,14 @@ data class GameClock(
 
     fun toggle(nowEpochMs: Long): GameClock = if (isRunning) pause(nowEpochMs) else start(nowEpochMs)
 
+    /**
+     * Restoring a game after the app was closed (its process ended): a running clock is paused at the last moment
+     * the app was known to be running ([lastAliveEpochMs]), so time while the app was closed isn't counted. Without
+     * a heartbeat (e.g. first launch after updating) it pauses at [nowEpochMs], keeping the time counted so far.
+     */
+    fun pausedAfterAppClosed(lastAliveEpochMs: Long?, nowEpochMs: Long): GameClock =
+        if (!isRunning) this else pause(minOf(lastAliveEpochMs ?: nowEpochMs, nowEpochMs))
+
     companion object {
         val Reset = GameClock()
     }

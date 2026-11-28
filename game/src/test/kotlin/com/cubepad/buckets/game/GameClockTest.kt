@@ -44,6 +44,27 @@ class GameClockTest {
     }
 
     @Test
+    fun `closing the app pauses a running clock at the last heartbeat`() {
+        // Started at 10s, app last alive at 70s, reopened at 1h: only the 60s the app was running count.
+        val restored = GameClock(accumulatedMs = 5_000).start(10_000).pausedAfterAppClosed(70_000, 3_600_000)
+        assertThat(restored.isRunning).isFalse()
+        assertThat(restored.elapsedSeconds(9_999_999)).isEqualTo(65)
+    }
+
+    @Test
+    fun `closing the app without a heartbeat pauses at now, and paused clocks are untouched`() {
+        val noHeartbeat = GameClock().start(0).pausedAfterAppClosed(null, 30_000)
+        assertThat(noHeartbeat.isRunning).isFalse()
+        assertThat(noHeartbeat.accumulatedMs).isEqualTo(30_000)
+
+        val paused = GameClock(accumulatedMs = 4_000)
+        assertThat(paused.pausedAfterAppClosed(1_000, 99_000)).isEqualTo(paused)
+
+        // A heartbeat in the future (device clock changed) never adds time beyond now.
+        assertThat(GameClock().start(0).pausedAfterAppClosed(50_000, 20_000).accumulatedMs).isEqualTo(20_000)
+    }
+
+    @Test
     fun `duration format matches the RN formatter`() {
         assertThat(DurationFormat.format(0)).isEqualTo("00:00")
         assertThat(DurationFormat.format(9)).isEqualTo("00:09")

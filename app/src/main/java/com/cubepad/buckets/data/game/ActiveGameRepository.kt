@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.cubepad.buckets.di.ActiveGameStore
 import com.cubepad.buckets.game.GameState
@@ -14,7 +15,7 @@ import javax.inject.Singleton
 
 /**
  * Persists the in-progress scoreboard game so it survives rotation, process death and the app being
- * swiped away. The RN app kept it only in memory.
+ * swiped away (the clock is paused at the moment the app stopped running). The RN app kept it only in memory.
  */
 @Singleton
 class ActiveGameRepository @Inject constructor(
@@ -34,8 +35,24 @@ class ActiveGameRepository @Inject constructor(
         dataStore.edit { it[KEY] = json.encodeToString(GameState.serializer(), state) }
     }
 
+    /**
+     * Heartbeat written while the game clock runs and the app process is alive. When the app is closed (process
+     * gone), the next launch pauses the clock at this time instead of counting the time the app wasn't running.
+     */
+    suspend fun markAlive(epochMs: Long) {
+        dataStore.edit { it[LAST_ALIVE] = epochMs }
+    }
+
+    suspend fun lastAliveEpochMs(): Long? = try {
+        dataStore.data.first()[LAST_ALIVE]
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        null
+    }
+
     private companion object {
         const val TAG = "ActiveGameRepository"
         val KEY = stringPreferencesKey("activeGame")
+        val LAST_ALIVE = longPreferencesKey("lastAliveEpochMs")
     }
 }
