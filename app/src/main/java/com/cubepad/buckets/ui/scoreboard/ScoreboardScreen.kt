@@ -1,6 +1,20 @@
 package com.cubepad.buckets.ui.scoreboard
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
+import com.cubepad.buckets.ui.feedback.FeedbackKind
+import com.cubepad.buckets.ui.feedback.LocalFeedback
+import com.cubepad.buckets.ui.share.rememberResultSharer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -70,13 +84,23 @@ fun ScoreboardRoute(
     viewModel: ScoreboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val recentTeamNames by viewModel.recentTeamNames.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val savedMessage = stringResource(R.string.game_saved)
+    val shareLabel = stringResource(R.string.share)
+    val share = rememberResultSharer()
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                ScoreboardEvent.GameSaved -> snackbarHostState.showSnackbar(savedMessage)
+                is ScoreboardEvent.GameSaved -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = savedMessage,
+                        actionLabel = shareLabel,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) share(event.game)
+                }
             }
         }
     }
@@ -85,6 +109,7 @@ fun ScoreboardRoute(
 
     ScoreboardScreen(
         state = state,
+        recentTeamNames = recentTeamNames,
         snackbarHostState = snackbarHostState,
         onScore = viewModel::score,
         onRename = viewModel::rename,
@@ -107,6 +132,7 @@ fun ScoreboardRoute(
 @Composable
 fun ScoreboardScreen(
     state: ScoreboardUiState,
+    recentTeamNames: List<String>,
     snackbarHostState: SnackbarHostState,
     onScore: (Team, Int) -> Unit,
     onRename: (Team, String) -> Unit,
@@ -149,6 +175,7 @@ fun ScoreboardScreen(
                 showEditHint = state.showEditHints,
                 onRename = { renaming = team },
                 onScore = { points -> onScore(team, points) },
+                pointValues = state.pointValues,
                 buttonHeight = buttonHeight,
                 spreadContent = spread,
                 modifier = modifier,
@@ -257,6 +284,10 @@ fun ScoreboardScreen(
         RenameTeamDialog(
             team = team,
             currentName = state.teamName(team),
+            // Don't offer the names already on the scoreboard (either team).
+            suggestions = recentTeamNames.filter { name ->
+                !name.equals(state.teamAName, ignoreCase = true) && !name.equals(state.teamBName, ignoreCase = true)
+            },
             onConfirm = { name ->
                 onRename(team, name)
                 renaming = null
@@ -297,25 +328,61 @@ private fun OverflowMenu(onOpenAbout: () -> Unit) {
     }
 }
 
+/**
+ * Rename a team: type a name, or tap one of the recent team names (from saved games) to use it straight away.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RenameTeamDialog(
     team: Team,
     currentName: String,
+    suggestions: List<String>,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var draft by rememberSaveable(team) { mutableStateOf(currentName) }
     val label = stringResource(if (team == Team.A) R.string.team_a else R.string.team_b)
+    val feedback = LocalFeedback.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rename_team_title, label)) },
         text = {
-            LimitedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                label = stringResource(R.string.rename_team_label, label),
-                maxLength = GameRules.MAX_TEAM_NAME_LENGTH,
-            )
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                LimitedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    label = stringResource(R.string.rename_team_label, label),
+                    maxLength = GameRules.MAX_TEAM_NAME_LENGTH,
+                )
+                if (suggestions.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.recent_teams),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        suggestions.forEach { name ->
+                            val useLabel = stringResource(R.string.use_team_name, name)
+                            SuggestionChip(
+                                onClick = {
+                                    feedback.perform(FeedbackKind.Selection)
+                                    onConfirm(name)
+                                },
+                                label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                icon = { Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(SuggestionChipDefaults.IconSize)) },
+                                modifier = Modifier.semantics { contentDescription = useLabel },
+                            )
+                        }
+                    }
+                }
+            }
         },
         confirmButton = { TextButton(onClick = { onConfirm(draft) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
@@ -341,6 +408,7 @@ private fun ScoreboardPreviewContent(state: ScoreboardUiState) {
     BucketsTheme(dynamicColor = false) {
         ScoreboardScreen(
             state = state,
+            recentTeamNames = listOf("Hilltop", "Downtown", "Eastside"),
             snackbarHostState = remember { SnackbarHostState() },
             onScore = { _, _ -> },
             onRename = { _, _ -> },

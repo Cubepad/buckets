@@ -11,6 +11,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.cubepad.buckets.data.backup.BackupCodec
+import com.cubepad.buckets.game.ScoringMode
+import androidx.compose.material.icons.outlined.Scoreboard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -557,9 +559,59 @@ private fun ToggleGroup(toggles: List<Toggle>, onUpdate: ((AppSettings) -> AppSe
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun GameplaySection(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+    val feedback = LocalFeedback.current
     SectionHeader(stringResource(R.string.section_gameplay))
+    // Scoring mode: which quick-score buttons the scoreboard shows. Regular (+1/+2/+3) is the default.
+    SettingsGroup {
+        GroupCard(0, 1) {
+            SettingsRow(
+                icon = Icons.Outlined.Scoreboard,
+                title = stringResource(R.string.scoring_mode),
+                summary = stringResource(R.string.scoring_mode_desc),
+            )
+            val options = listOf(
+                Triple(ScoringMode.Regular, R.string.scoring_regular, R.string.scoring_regular_values),
+                Triple(ScoringMode.OnesAndTwos, R.string.scoring_ones_twos, R.string.scoring_ones_twos_values),
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ) {
+                options.forEachIndexed { index, (mode, name, values) ->
+                    val checked = settings.scoringMode == mode
+                    ToggleButton(
+                        checked = checked,
+                        onCheckedChange = {
+                            if (!checked) {
+                                feedback.perform(FeedbackKind.Selection)
+                                onUpdate { it.copy(scoringMode = mode) }
+                            }
+                        },
+                        shapes = if (index == 0) {
+                            ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        } else {
+                            ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        },
+                        modifier = Modifier.weight(1f).heightIn(min = 64.dp),
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(name), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                stringResource(values),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.size(12.dp))
     ToggleGroup(
         listOf(
             Toggle(Icons.Outlined.Timer, R.string.auto_start_timer, R.string.auto_start_timer_desc, settings.autoStartTimerOnScore) { s, v ->

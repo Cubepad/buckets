@@ -23,6 +23,21 @@ abstract class BucketsDao {
     @Query("SELECT COUNT(*) FROM games")
     abstract suspend fun gameCount(): Int
 
+    /** Distinct team names from saved games (either side), most recently played first. */
+    @Query(
+        """
+        SELECT name FROM (
+            SELECT teamAName AS name, createdAtEpochMs AS playedAt FROM games
+            UNION ALL
+            SELECT teamBName AS name, createdAtEpochMs AS playedAt FROM games
+        )
+        GROUP BY name
+        ORDER BY MAX(playedAt) DESC, name ASC
+        LIMIT :limit
+        """,
+    )
+    abstract fun observeRecentTeamNames(limit: Int): Flow<List<String>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     protected abstract suspend fun insertGame(game: GameEntity): Long
 

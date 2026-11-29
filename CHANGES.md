@@ -47,6 +47,20 @@ There is still no category picker on the scoreboard; games go to "Pickup Games",
 - The React Native source (`legacy-rn/`) and Expo/EAS configuration were removed from the repository once the native
   app was complete (approved). The EAS signing keystores were never in this repository.
 
+## New features (after the rewrite)
+
+- **Scoring style** (*Settings > Gameplay > Scoring*): *Regular* (+1 / +2 / +3, the default and the 1.x behaviour)
+  or *Streetball* (1s & 2s: +1 / +2 only). It only changes which quick-score buttons are shown; scores, undo and
+  history work the same.
+- **Game stats** in each game's log: a score-flow chart (both teams' scores over the game clock, or by basket for
+  old games without times) and each team's largest lead with the score and time it happened. Computed from the
+  existing score log; nothing new is stored.
+- **Share a result**: from a game's menu or log, or from the "Game saved" snackbar. Shares an image card (logo,
+  scores, winner, score-flow chart, largest leads) plus a text version through Android's share sheet. No permission;
+  the image lives in the app's private cache and is replaced on every share.
+- **Quick team names**: the rename dialog shows recent team names from your saved games as one-tap chips (names
+  already on the scoreboard and the default "Team A"/"Team B" are left out).
+
 ## Privacy and Google Play compliance (see COMPLIANCE_AUDIT.md and PLAY_RELEASE_CHECKLIST.md)
 
 - **Nothing leaves the device.** No `INTERNET` permission, no analytics, ads, crash reporting or Google Play services.

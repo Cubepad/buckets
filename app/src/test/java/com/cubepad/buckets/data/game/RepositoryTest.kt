@@ -81,6 +81,16 @@ class RepositoryTest {
     }
 
     @Test
+    fun `recent team names are distinct, most recent first, without the defaults`() = runBlocking<Unit> {
+        games.save(game("g1", 1_000).copy(teamAName = "Riverside", teamBName = "Hilltop"))
+        games.save(game("g2", 2_000).copy(teamAName = "Downtown", teamBName = "Team B"))
+        games.save(game("g3", 3_000).copy(teamAName = "Team A", teamBName = "Riverside"))
+
+        assertThat(games.recentTeamNames().first()).containsExactly("Riverside", "Downtown", "Hilltop").inOrder()
+        assertThat(games.recentTeamNames(limit = 1).first()).containsExactly("Riverside")
+    }
+
+    @Test
     fun `empty category table shows the defaults`() = runBlocking<Unit> {
         assertThat(categories.categories.first()).isEqualTo(DefaultCategories.all)
     }

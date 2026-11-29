@@ -1,5 +1,7 @@
 package com.cubepad.buckets.data.settings
 
+import com.cubepad.buckets.game.ScoringMode
+
 /** Theme choice from Settings → Appearance. Stored as "system" / "light" / "dark", same as the RN app. */
 enum class ThemeMode(val storageValue: String) {
     System("system"),
@@ -22,6 +24,8 @@ data class AppSettings(
     val soundEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
     val autoStartTimerOnScore: Boolean = true,
+    /** Quick-score buttons: +1/+2/+3 (default) or streetball 1s and 2s. New in 2.0. */
+    val scoringMode: ScoringMode = ScoringMode.Regular,
     val showLastScorerSummary: Boolean = true,
     val showEditHints: Boolean = true,
     val confirmDestructiveActions: Boolean = true,

@@ -24,7 +24,7 @@ To work as a scoreboard, Buckets saves the following **only on your device**, in
 - **Saved games:** team names, scores, the date, the game length, the category, and the score log (which team scored,
   how many points, and when).
 - **Categories:** the names and descriptions of your game categories.
-- **Settings:** your theme, colour and feedback choices, display options and default team names.
+- **Settings:** your theme, colour and feedback choices, scoring style, display options and default team names.
 - **The game in progress:** current scores, team names and the game clock, so a game survives closing the app.
 
 Team and category names are whatever you type. If you type a real person's name, it stays on your phone with the
@@ -38,6 +38,14 @@ rest of your games.
 - **Export to a file.** In *Settings > Data & reset > Export games*, you can save your games and categories to a file
   in a place you choose, and bring them back with *Import games*. The file goes only where you put it. If you save it to
   a cloud service, that service's own privacy policy applies to the file.
+
+## Sharing a result
+
+When you tap **Share** on a game, Buckets creates a picture and a short text of that game's result (team names,
+scores, date, category, game length, score-flow chart and largest leads) and opens Android's share menu. Nothing is
+sent unless you pick an app and send it yourself; the app you choose handles it under its own privacy policy. The
+picture is kept only in the app's private temporary storage, is replaced each time you share, and is removed by
+*Delete all data*.
 
 ## Permissions
 
@@ -60,7 +68,7 @@ We don't share, sell or rent any information, because we don't have any.
 ## Children
 
 Buckets is suitable for all ages and collects no information from anyone, including children. It has no ads, no
-in-app purchases, no chat and no way to share content with other people.
+in-app purchases and no chat. Results are only shared if you use *Share* and send them yourself.
 
 ## Deleting your data
 

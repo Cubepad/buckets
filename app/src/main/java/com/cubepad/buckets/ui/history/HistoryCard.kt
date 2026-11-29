@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.DropdownMenu
@@ -66,6 +67,7 @@ import com.cubepad.buckets.game.Team
 import com.cubepad.buckets.ui.components.EmptyState
 import com.cubepad.buckets.ui.components.TooltipIconButton
 import com.cubepad.buckets.ui.components.pressScale
+import com.cubepad.buckets.ui.share.rememberResultSharer
 import com.cubepad.buckets.ui.theme.palette
 import kotlinx.coroutines.launch
 
@@ -139,7 +141,7 @@ private fun TeamLine(team: Team, name: String, score: Int, isWinner: Boolean) {
             Modifier
                 .width(4.dp)
                 .height(22.dp)
-                .background(palette.accent.copy(alpha = if (isWinner) 1f else 0.45f), CircleShape),
+                .background(palette.mark.copy(alpha = if (isWinner) 1f else 0.45f), CircleShape),
         )
         Spacer(Modifier.width(12.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -185,7 +187,7 @@ private fun MetaIconText(icon: androidx.compose.ui.graphics.vector.ImageVector, 
     }
 }
 
-/** Overflow menu: move to another category (current one checked) or delete. */
+/** Overflow menu: share the result, move to another category (current one checked) or delete. */
 @Composable
 private fun GameMenu(
     game: SavedGame,
@@ -194,6 +196,7 @@ private fun GameMenu(
     onDelete: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    val share = rememberResultSharer()
     Box {
         TooltipIconButton(
             Icons.Filled.MoreVert,
@@ -201,6 +204,15 @@ private fun GameMenu(
             onClick = { open = true },
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share_result)) },
+                leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
+                onClick = {
+                    open = false
+                    share(game)
+                },
+            )
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
             Text(
                 stringResource(R.string.move_to_category),
                 style = MaterialTheme.typography.labelLarge,
@@ -248,12 +260,14 @@ fun GameLogSheet(game: SavedGame, onDismiss: () -> Unit) {
 }
 
 /**
- * Score log of one game, newest first: Team A on the start side, Team B on the end side. Shown in a bottom sheet on
- * phones and in the detail pane next to the list on wide windows ([onClose] null = no Close button).
+ * One game's details: stats (score flow chart, largest leads), then the score log, newest first, with Team A on the
+ * start side and Team B on the end side. A share button sits in the header. Shown in a bottom sheet on phones and in
+ * the detail pane next to the list on wide windows ([onClose] null = no Close button).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GameLogContent(game: SavedGame, onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val share = rememberResultSharer()
     Column(modifier.padding(horizontal = 24.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -264,24 +278,27 @@ fun GameLogContent(game: SavedGame, onClose: (() -> Unit)?, modifier: Modifier =
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            TooltipIconButton(Icons.Outlined.Share, stringResource(R.string.share_result), onClick = { share(game) })
             if (onClose != null) {
                 TextButton(onClick = onClose) { Text(stringResource(R.string.close)) }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp)) {
-            TeamHeader(game.teamAName, Team.A, Modifier.weight(1f))
-            Box(Modifier.width(72.dp))
-            TeamHeader(game.teamBName, Team.B, Modifier.weight(1f))
-        }
-        if (game.scoreLog.isEmpty()) {
-            EmptyState(Icons.Outlined.Timeline, stringResource(R.string.no_score_events))
-        } else {
-            val events = remember(game.scoreLog) { game.scoreLog.asReversed() }
-            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-                // Event ids are not unique across repeated saves (B6), so key by position.
-                itemsIndexed(events) { _, event ->
-                    LogRow(event, if (event.team == Team.A) game.teamAName else game.teamBName)
+        val events = remember(game.scoreLog) { game.scoreLog.asReversed() }
+        LazyColumn(contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
+            item(key = "stats") { GameStatsCard(game) }
+            item(key = "headers") {
+                Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp)) {
+                    TeamHeader(game.teamAName, Team.A, Modifier.weight(1f))
+                    Box(Modifier.width(72.dp))
+                    TeamHeader(game.teamBName, Team.B, Modifier.weight(1f))
                 }
+            }
+            if (events.isEmpty()) {
+                item(key = "empty") { EmptyState(Icons.Outlined.Timeline, stringResource(R.string.no_score_events)) }
+            }
+            // Event ids are not unique across repeated saves (B6), so key by position.
+            itemsIndexed(events) { _, event ->
+                LogRow(event, if (event.team == Team.A) game.teamAName else game.teamBName)
             }
         }
     }

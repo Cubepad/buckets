@@ -42,6 +42,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Share result: gives the app the user picks read-only access to the result image in cache/shared/.
+             Not exported; access is granted per share. No permission needed. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Don't initialise EmojiCompat: it would ask Google Play services' font provider for a downloadable emoji
              font. Emoji use the device's built-in font instead. (androidx.startup is a transitive runtime
              dependency, so lint can't see the class: MissingClass is a false positive here.) -->

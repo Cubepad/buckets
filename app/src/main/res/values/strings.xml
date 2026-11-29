@@ -183,6 +183,40 @@
     <string name="delete_all_confirm">Delete everything</string>
     <string name="delete_all_done">All data deleted</string>
 
+    <!-- Scoring mode -->
+    <string name="scoring_mode">Scoring</string>
+    <string name="scoring_mode_desc">Which quick-score buttons the scoreboard shows</string>
+    <string name="scoring_regular">Regular</string>
+    <string name="scoring_regular_values">1s, 2s &amp; 3s</string>
+    <string name="scoring_ones_twos">Streetball</string>
+    <string name="scoring_ones_twos_values">1s &amp; 2s</string>
+
+    <!-- Quick team names -->
+    <string name="recent_teams">Recent teams</string>
+    <string name="use_team_name">Use %1$s</string>
+
+    <!-- Game stats -->
+    <string name="stats_score_flow">Score flow</string>
+    <string name="stats_largest_lead">Largest lead</string>
+    <string name="stats_no_baskets">No baskets logged</string>
+    <string name="stats_never_led">Never led</string>
+    <string name="stats_lead_value">+%1$d</string>
+    <string name="stats_lead_at">at %1$d–%2$d</string>
+    <string name="stats_axis_time">Game clock</string>
+    <string name="stats_axis_baskets">Baskets</string>
+    <string name="stats_chart_description">Score flow chart. Final score %1$s %2$d, %3$s %4$d.</string>
+    <string name="stats_lead_description">%1$s largest lead: %2$d points</string>
+
+    <!-- Share -->
+    <string name="share">Share</string>
+    <string name="share_result">Share result</string>
+    <string name="share_final">Final</string>
+    <string name="share_winner">Winner</string>
+    <string name="share_footer">Scored with Buckets</string>
+    <string name="share_result_text">%1$s %2$d–%3$d %4$s
+%5$s · %6$s · %7$s
+Scored with Buckets</string>
+
     <!-- About -->
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s</string>

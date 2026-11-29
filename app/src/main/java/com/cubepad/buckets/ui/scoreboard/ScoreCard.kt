@@ -87,6 +87,8 @@ fun TeamPanel(
     onRename: () -> Unit,
     onScore: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** Quick-score buttons for the scoring mode: +1/+2/+3 or +1/+2. */
+    pointValues: List<Int> = GameRules.POINT_VALUES,
     buttonHeight: Dp = ButtonDefaults.MediumContainerHeight,
     /** When the panel is taller than its content: name at the top, score centred, buttons at the bottom. */
     spreadContent: Boolean = false,
@@ -144,7 +146,7 @@ fun TeamPanel(
                 TeamNameButton(name, showEditHint, onRename)
                 AnimatedScore(team = team, name = name, score = score)
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GameRules.POINT_VALUES.forEach { points ->
+                    pointValues.forEach { points ->
                         ScoreButton(team, name, points, buttonHeight) { onScore(points) }
                     }
                 }

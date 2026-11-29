@@ -48,8 +48,10 @@ Answer per category (if Play asks, or to double-check):
 
 Why this is accurate: Play counts data as *collected* only when the app or its SDKs send it **off the device**.
 Buckets can't: it has no internet permission. Team names, games and settings are processed only on the device.
-The two things that can move data are both started by the user and don't go to us:
+The things that can move data are all started by the user and don't go to us:
 - **Export:** the user picks the destination in the system file picker.
+- **Share result:** the user picks the app in Android's share sheet; Buckets only hands over the image/text.
+  User-initiated sharing to an app the user chooses doesn't need to be declared as sharing.
 - **Android phone-to-phone transfer:** a device-to-device OS feature. Cloud backup is excluded in
   `res/xml/data_extraction_rules.xml`.
 
@@ -75,6 +77,8 @@ Other manifest facts:
 - Backup: `allowBackup="true"` with `dataExtractionRules`. **Cloud backup: everything excluded. Device-to-device
   transfer: games and settings included**, the old RN database excluded.
 - The EmojiCompat initializer is removed, so the app never asks Google Play services' font provider for a font.
+- `androidx.core.content.FileProvider` (not exported, `grantUriPermissions`): gives the app chosen in the share
+  sheet temporary read access to the one result image in `cache/shared/`. No permission involved.
 
 ## 4. Build
 

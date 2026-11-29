@@ -6,7 +6,9 @@ import com.cubepad.buckets.data.db.BucketsDatabase
 import com.cubepad.buckets.data.game.ActiveGameRepository
 import com.cubepad.buckets.data.legacy.LegacyAsyncStorageReader
 import com.cubepad.buckets.data.settings.SettingsRepository
+import com.cubepad.buckets.ui.share.ResultShare
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -17,7 +19,8 @@ import javax.inject.Singleton
  * - every saved game and its score log, and all custom categories (the defaults come back);
  * - every setting, including default team names;
  * - the game in progress (scores, team names, clock);
- * - the old React Native app's leftover database (`RKStorage`), if the device has one.
+ * - the old React Native app's leftover database (`RKStorage`), if the device has one;
+ * - the last shared result image in the app's cache.
  * The database is then compacted so deleted rows don't linger in the file.
  */
 @Singleton
@@ -37,6 +40,7 @@ class DataEraser @Inject constructor(
         }.onFailure { Log.w(TAG, "Database compaction skipped", it) }
         settingsRepository.clearAll()
         context.deleteDatabase(LegacyAsyncStorageReader.DATABASE_NAME)
+        File(context.cacheDir, ResultShare.SHARED_DIR).deleteRecursively()
         // Last, so the scoreboard resets after the settings it reads its default names from.
         activeGameRepository.clear()
     }

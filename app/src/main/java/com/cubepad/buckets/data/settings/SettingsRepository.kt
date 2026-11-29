@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.cubepad.buckets.di.SettingsStore
+import com.cubepad.buckets.game.ScoringMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -65,6 +66,7 @@ class SettingsRepository @Inject constructor(
         val soundEnabled = booleanPreferencesKey("soundEnabled")
         val vibrationEnabled = booleanPreferencesKey("vibrationEnabled")
         val autoStartTimerOnScore = booleanPreferencesKey("autoStartTimerOnScore")
+        val scoringMode = stringPreferencesKey("scoringMode")
         val showLastScorerSummary = booleanPreferencesKey("showLastScorerSummary")
         val showEditHints = booleanPreferencesKey("showEditHints")
         val confirmDestructiveActions = booleanPreferencesKey("confirmDestructiveActions")
@@ -84,6 +86,7 @@ class SettingsRepository @Inject constructor(
             soundEnabled = this[Keys.soundEnabled] ?: defaults.soundEnabled,
             vibrationEnabled = this[Keys.vibrationEnabled] ?: defaults.vibrationEnabled,
             autoStartTimerOnScore = this[Keys.autoStartTimerOnScore] ?: defaults.autoStartTimerOnScore,
+            scoringMode = ScoringMode.fromStorage(this[Keys.scoringMode]),
             showLastScorerSummary = this[Keys.showLastScorerSummary] ?: defaults.showLastScorerSummary,
             showEditHints = this[Keys.showEditHints] ?: defaults.showEditHints,
             confirmDestructiveActions = this[Keys.confirmDestructiveActions] ?: defaults.confirmDestructiveActions,
@@ -101,6 +104,7 @@ class SettingsRepository @Inject constructor(
         this[Keys.soundEnabled] = settings.soundEnabled
         this[Keys.vibrationEnabled] = settings.vibrationEnabled
         this[Keys.autoStartTimerOnScore] = settings.autoStartTimerOnScore
+        this[Keys.scoringMode] = settings.scoringMode.storageValue
         this[Keys.showLastScorerSummary] = settings.showLastScorerSummary
         this[Keys.showEditHints] = settings.showEditHints
         this[Keys.confirmDestructiveActions] = settings.confirmDestructiveActions

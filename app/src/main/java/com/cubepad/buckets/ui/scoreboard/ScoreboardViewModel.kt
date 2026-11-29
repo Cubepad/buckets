@@ -16,7 +16,9 @@ import com.cubepad.buckets.game.GameEngine
 import com.cubepad.buckets.game.GameRules
 import com.cubepad.buckets.game.GameState
 import com.cubepad.buckets.game.IdGenerator
+import com.cubepad.buckets.game.SavedGame
 import com.cubepad.buckets.game.SavedGameFactory
+import com.cubepad.buckets.game.ScoringMode
 import com.cubepad.buckets.game.Team
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,6 +60,8 @@ data class ScoreboardUiState(
     val showScoreProgress: Boolean = true,
     val showLastScorerSummary: Boolean = true,
     val confirmDestructiveActions: Boolean = true,
+    /** Quick-score buttons for the chosen scoring mode (+1/+2/+3 or +1/+2). */
+    val pointValues: List<Int> = ScoringMode.Regular.pointValues,
 ) {
     val timerLabel: String get() = DurationFormat.format(elapsedSeconds)
     val leader: Team? get() = GameRules.leader(scoreA, scoreB)
@@ -66,7 +70,8 @@ data class ScoreboardUiState(
 }
 
 sealed interface ScoreboardEvent {
-    data object GameSaved : ScoreboardEvent
+    /** The game was saved to history; [game] is what was saved (the snackbar offers to share it). */
+    data class GameSaved(val game: SavedGame) : ScoreboardEvent
 }
 
 /**
@@ -92,6 +97,10 @@ class ScoreboardViewModel @Inject constructor(
 
     private val eventChannel = Channel<ScoreboardEvent>(Channel.BUFFERED)
     val events: Flow<ScoreboardEvent> = eventChannel.receiveAsFlow()
+
+    /** One-tap names for the rename dialog: team names from saved games, most recent first. */
+    val recentTeamNames: StateFlow<List<String>> =
+        gameRepository.recentTeamNames().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Ticks only while the clock runs, so a paused scoreboard does no work. */
     private val now: Flow<Long> = game
@@ -207,7 +216,7 @@ class ScoreboardViewModel @Inject constructor(
                 category = category,
             )
             gameRepository.save(saved)
-            eventChannel.send(ScoreboardEvent.GameSaved)
+            eventChannel.send(ScoreboardEvent.GameSaved(saved))
         }
     }
 
@@ -230,6 +239,7 @@ class ScoreboardViewModel @Inject constructor(
         showScoreProgress = settings.showScoreProgress,
         showLastScorerSummary = settings.showLastScorerSummary,
         confirmDestructiveActions = settings.confirmDestructiveActions,
+        pointValues = settings.scoringMode.pointValues,
     )
 
     private companion object {
