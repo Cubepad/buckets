@@ -1,23 +1,46 @@
 # Buckets
 
-A basketball scoreboard for Android: track scores live, keep the game clock, save finished games, and review them later.
-Version 2.0 is a fully native rewrite (Kotlin + Jetpack Compose + Material 3 Expressive) of the original React Native app.
-It installs as an update over 1.x, and existing saved games, categories and settings are migrated automatically.
+A basketball scoreboard for your Android phone or tablet.
 
-## Features
+![Three phones showing Buckets: a live game on the scoreboard in landscape, with the game history and a game's score chart behind it](docs/images/buckets-hero.png)
 
-- **Live scoring:** large +1 / +2 / +3 buttons per team, unlimited undo, an animated score and a lead indicator.
-- **Game clock:** auto-starts on the first basket (optional), stays accurate in the background, and keeps the screen awake while it's running.
-- **The live game is never lost:** it survives rotation, process death and closing the app.
-- **History:** saved games with the full score log, filtering by category, re-categorizing and deleting.
-- **Categories:** Pickup Games, Tournaments, 1v1 Battles, League, plus your own.
-- **Team names:** per-game renames and default names.
-- **Settings:** theme (system / light / dark), colour theme, haptics, vibration, gameplay toggles.
-- **Your data, on your phone:** export games to a file and import them back, delete all data in one step.
-- **Private by design:** no accounts, no analytics, no ads, no internet permission. See the
-  [privacy policy](docs/privacy-policy.md).
-- **Adaptive layouts:** bottom bar on phones; on tablets, foldables and in landscape, an expandable navigation rail and multi-column layouts.
-- **Accessibility:** TalkBack labels on every control, a spoken score, 48dp+ touch targets, and font scaling up to 200%.
+Keep score as you play, run the game clock, then save the game and look back at how it went. Everything stays on your device, with no account to create.
+
+## What you can do
+
+**Keep score**
+
+- **Tap to score.** Each team has its own +1, +2 and +3 buttons, and you can undo as far back as you need.
+- **Play by your rules.** Switch to Streetball scoring to count in 1s and 2s.
+- **Run the clock.** It can start by itself on the first basket, and the screen stays on while it's running.
+- **Name your teams.** Type a name or pick one you've used recently.
+- **Pick up where you left off.** Your game is still there if you close the app, with the clock paused.
+
+**Look back**
+
+- **History** keeps your saved games, grouped by day.
+- **Game log** shows every basket, a chart of how the score moved and each team's largest lead.
+- **Share a result** as a picture with the final score and the chart.
+- **Categories** sort your games into Pickup Games, Tournaments, 1v1 Battles, League or your own.
+
+**Make it yours**
+
+- Choose light or dark, or follow your phone's setting.
+- Use the Buckets blues, or colours from your wallpaper.
+- Turn it sideways or use a tablet, and the layout changes to fit.
+- Buckets also works with TalkBack and larger text sizes.
+
+## Your data
+
+- **Your games stay on your device.** Buckets has no account, ads or analytics, and it doesn't have permission to use the internet. See the [privacy policy](docs/privacy-policy.md).
+- **You can keep your own copy.** Export your games to a file in Settings, and import them again later or on another phone.
+- **You can delete everything** in one step, also in Settings.
+
+## Installing
+
+Buckets needs Android 12 or later. There's no ready-made download yet, so for now you [build it from the source code](#building).
+
+If you already have version 1, version 2 is a full rewrite that brings your saved games, categories and settings across.
 
 ## Tech stack
 
@@ -56,7 +79,7 @@ app/                     Android app
       feedback/          haptics / vibration
   src/test/              unit, Robolectric, migration and Compose UI flow tests
 game/                    pure-Kotlin game rules (scoring, undo, clock, categories) + tests
-docs/                    GitHub Pages site: privacy policy
+docs/                    GitHub Pages site: privacy policy, and the picture in this README
 MIGRATION_PLAN.md        audit of the RN app and migration decisions (the RN code itself was removed)
 CHANGES.md               behaviour differences from the RN version
 COMPLIANCE_AUDIT.md      Google Play privacy / policy audit
@@ -96,7 +119,7 @@ modify it for non-commercial purposes only. Commercial use needs written permiss
 are not licensed. Bundled fonts (Space Grotesk, DM Sans) are under the SIL Open Font License 1.1, and the libraries
 under their own licenses (listed in the app under *About > Open-source licenses*).
 
-Contact: PRIVACY_CONTACT_EMAIL
+Questions? [Open an issue](https://github.com/Cubepad/buckets/issues).
 
 Buckets is an independent app, not affiliated with or endorsed by any professional league or team.
 
