@@ -54,6 +54,7 @@
     <string name="no_score_yet">No score yet</string>
     <string name="timer_start">Start timer, %1$s</string>
     <string name="timer_pause">Pause timer, %1$s</string>
+    <string name="score_button_label_short">+%1$d</string>
     <string name="undo">Undo</string>
     <string name="new_game">New Game</string>
     <string name="new_game_confirm_title">Confirm New Game</string>

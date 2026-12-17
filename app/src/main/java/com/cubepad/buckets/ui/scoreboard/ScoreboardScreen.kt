@@ -125,7 +125,8 @@ fun ScoreboardRoute(
 /**
  * Three layouts from the same pieces:
  * - Compact / portrait: both team panels side by side, then the lead bar, game log and game clock.
- * - Landscape and large windows: Team A | game clock, lead bar, game log | Team B.
+ * - Landscape and large windows: Team A | game clock, lead bar, game log | Team B. Short windows (phones in landscape)
+ *   get a compact version with the score buttons in a row.
  * - Tall tablets: the portrait layout, width-limited and centred.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -167,7 +168,7 @@ fun ScoreboardScreen(
             return@Scaffold
         }
 
-        val panel: @Composable (Team, Modifier, Dp, Boolean) -> Unit = { team, modifier, buttonHeight, spread ->
+        val panel: @Composable (Team, Modifier, Dp, Boolean, Boolean) -> Unit = { team, modifier, buttonHeight, spread, buttonsInRow ->
             TeamPanel(
                 team = team,
                 name = state.teamName(team),
@@ -178,17 +179,18 @@ fun ScoreboardScreen(
                 pointValues = state.pointValues,
                 buttonHeight = buttonHeight,
                 spreadContent = spread,
+                buttonsInRow = buttonsInRow,
                 modifier = modifier,
             )
         }
         // A full-height team panel that still scrolls if the window is too short for its content.
-        val fullHeightPanel: @Composable (Team, Modifier, Dp) -> Unit = { team, modifier, buttonHeight ->
+        val fullHeightPanel: @Composable (Team, Modifier, Dp, Boolean) -> Unit = { team, modifier, buttonHeight, buttonsInRow ->
             BoxWithConstraints(modifier.fillMaxHeight()) {
                 val height = maxHeight
-                panel(team, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = height), buttonHeight, true)
+                panel(team, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = height), buttonHeight, true, buttonsInRow)
             }
         }
-        val details: @Composable () -> Unit = {
+        val details: @Composable (showLastScorer: Boolean, compact: Boolean) -> Unit = { showLastScorer, compact ->
             if (state.showScoreProgress) {
                 LeadIndicator(
                     scoreA = state.scoreA,
@@ -198,7 +200,7 @@ fun ScoreboardScreen(
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
-            if (state.showLastScorerSummary) LastScorerCard(state.lastScorer)
+            if (showLastScorer) LastScorerCard(state.lastScorer, compact = compact)
             GameClockCard(
                 timerLabel = state.timerLabel,
                 timerRunning = state.timerRunning,
@@ -225,16 +227,26 @@ fun ScoreboardScreen(
                     maxHeight >= 600.dp -> ButtonDefaults.LargeContainerHeight
                     else -> ButtonDefaults.MediumContainerHeight
                 }
+                // Phones in landscape are too short for stacked score buttons: put them in a row and tighten the middle
+                // column, so every control is on screen without scrolling.
+                val compact = maxHeight < stackedPanelHeight(state.pointValues.size) + 16.dp
+                val bottomPadding = 8.dp
+                val topPadding = if (compact) 0.dp else 8.dp
+                val gap = if (compact) 8.dp else 16.dp
+                // On the shortest windows the last-scorer line gives way to the clock and its buttons.
+                val middleHeight = ClockCardHeight + CompactLastScorerHeight + gap +
+                    (if (state.showScoreProgress) LeadIndicatorHeight + gap else 0.dp)
+                val roomForLastScorer = !compact || maxHeight - topPadding - bottomPadding >= middleHeight
                 Row(
-                    Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = topPadding, bottom = bottomPadding),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    fullHeightPanel(Team.A, Modifier.weight(1f), buttonHeight)
+                    fullHeightPanel(Team.A, Modifier.weight(1f), buttonHeight, compact)
                     Column(
                         Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                    ) { details() }
-                    fullHeightPanel(Team.B, Modifier.weight(1f), buttonHeight)
+                        verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
+                    ) { details(state.showLastScorerSummary && roomForLastScorer, compact) }
+                    fullHeightPanel(Team.B, Modifier.weight(1f), buttonHeight, compact)
                 }
             } else {
                 // Portrait: everything fits on one screen. The details (lead bar, game log, clock card) are measured
@@ -267,13 +279,13 @@ fun ScoreboardScreen(
                             horizontalArrangement = Arrangement.spacedBy(gap),
                             verticalAlignment = Alignment.Top,
                         ) {
-                            panel(Team.A, Modifier.weight(1f).heightIn(min = panelMinHeight), buttonHeight, true)
-                            panel(Team.B, Modifier.weight(1f).heightIn(min = panelMinHeight), buttonHeight, true)
+                            panel(Team.A, Modifier.weight(1f).heightIn(min = panelMinHeight), buttonHeight, true, false)
+                            panel(Team.B, Modifier.weight(1f).heightIn(min = panelMinHeight), buttonHeight, true, false)
                         }
                         Column(
                             Modifier.onSizeChanged { detailsHeightPx = it.height },
                             verticalArrangement = Arrangement.spacedBy(gap),
-                        ) { details() }
+                        ) { details(state.showLastScorerSummary, false) }
                     }
                 }
             }
@@ -309,6 +321,14 @@ fun ScoreboardScreen(
         )
     }
 }
+
+/** Height of a team panel with [buttons] stacked score buttons: padding, name, score and 48dp touch targets. */
+private fun stackedPanelHeight(buttons: Int): Dp = 24.dp + 48.dp + 112.dp + 48.dp * buttons + 8.dp * (buttons - 1)
+
+// Heights of the middle column's parts at the default font size (with larger fonts the column scrolls).
+private val LeadIndicatorHeight = 36.dp
+private val CompactLastScorerHeight = 40.dp
+private val ClockCardHeight = 192.dp
 
 @Composable
 private fun OverflowMenu(onOpenAbout: () -> Unit) {

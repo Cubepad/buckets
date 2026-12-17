@@ -22,6 +22,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -92,6 +93,8 @@ fun TeamPanel(
     buttonHeight: Dp = ButtonDefaults.MediumContainerHeight,
     /** When the panel is taller than its content: name at the top, score centred, buttons at the bottom. */
     spreadContent: Boolean = false,
+    /** Short windows: the score buttons side by side ("+1" "+2" "+3") instead of stacked. */
+    buttonsInRow: Boolean = false,
 ) {
     val palette = team.palette
     var lastScore by remember { mutableIntStateOf(score) }
@@ -145,9 +148,17 @@ fun TeamPanel(
             ) {
                 TeamNameButton(name, showEditHint, onRename)
                 AnimatedScore(team = team, name = name, score = score)
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pointValues.forEach { points ->
-                        ScoreButton(team, name, points, buttonHeight) { onScore(points) }
+                if (buttonsInRow) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pointValues.forEach { points ->
+                            ScoreButton(team, name, points, 48.dp, Modifier.weight(1f), shortLabel = true) { onScore(points) }
+                        }
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pointValues.forEach { points ->
+                            ScoreButton(team, name, points, buttonHeight) { onScore(points) }
+                        }
                     }
                 }
             }
@@ -256,7 +267,16 @@ private fun AnimatedScore(team: Team, name: String, score: Int) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ScoreButton(team: Team, teamName: String, points: Int, height: Dp, onClick: () -> Unit) {
+private fun ScoreButton(
+    team: Team,
+    teamName: String,
+    points: Int,
+    height: Dp,
+    modifier: Modifier = Modifier,
+    /** "+2" instead of "+2 Points", for narrow buttons. */
+    shortLabel: Boolean = false,
+    onClick: () -> Unit,
+) {
     val feedback = LocalFeedback.current
     val palette = team.palette
     val description = pluralStringResource(R.plurals.score_button_description, points, points, teamName)
@@ -268,14 +288,19 @@ private fun ScoreButton(team: Team, teamName: String, points: Int, height: Dp, o
         // Round at rest, morphs squarer while pressed.
         shapes = ButtonDefaults.shapesFor(height),
         colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent),
-        contentPadding = ButtonDefaults.contentPaddingFor(height),
-        modifier = Modifier
+        contentPadding = if (shortLabel) PaddingValues(horizontal = 4.dp) else ButtonDefaults.contentPaddingFor(height),
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = height)
             .semantics { contentDescription = description },
     ) {
         Text(
-            text = pluralStringResource(R.plurals.score_button_label, points, points),
+            text = if (shortLabel) {
+                stringResource(R.string.score_button_label_short, points)
+            } else {
+                pluralStringResource(R.plurals.score_button_label, points, points)
+            },
+            maxLines = if (shortLabel) 1 else Int.MAX_VALUE,
             style = ButtonDefaults.textStyleFor(height),
             textAlign = TextAlign.Center,
         )
